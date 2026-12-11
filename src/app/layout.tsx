@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { Bodoni_Moda, Source_Serif_4, Space_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
 import { SITE } from '@/lib/site';
 import './globals.css';
 
-const display = Bodoni_Moda({ subsets: ['latin'], weight: '900', variable: '--font-display' });
-const serif = Source_Serif_4({ subsets: ['latin'], weight: ['400', '600'], style: ['normal', 'italic'], variable: '--font-serif' });
-const mono = Space_Mono({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
+// Open substitutes for TechCrunch's licensed Yellix (display) and NB International (text). See README "Fonts".
+const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['700', '800'], variable: '--font-display' });
+const sans = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-sans' });
+const code = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-code' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${code.variable}`}>
       <body>{children}</body>
     </html>
   );

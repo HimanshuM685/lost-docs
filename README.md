@@ -14,3 +14,6 @@ One Next.js app (Vercel) on Neon. Identity: Neon Auth (Managed Better Auth) with
 
 Schema change: edit `src/db/schema.ts`, `npm run db:generate`, `npm run db:migrate`. `npm test` runs the checks.
 Public pages are ISR (1h); owner actions revalidate immediately. Engagement (likes/comments) loads client-side so articles stay cached.
+
+## Fonts
+Headlines use Bricolage Grotesque, text and UI use Hanken Grotesk, code uses JetBrains Mono (all open, loaded with `next/font/google` in `src/app/layout.tsx`). They stand in for TechCrunch's licensed Yellix (display) and NB International Pro (text). If you buy those licences, put the files in `src/app/fonts/` and replace the three imports with `next/font/local`, keeping the variable names `--font-display`, `--font-sans` and `--font-code`.

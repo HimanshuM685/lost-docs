@@ -2,6 +2,8 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
+import { classifyAndStore } from '@/lib/classify';
 import { articles, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { renderMarkdown } from '@/lib/markdown';
@@ -28,7 +30,7 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   // Ownership enforced in the WHERE clause: another user's id matches nothing.
   const prev = id ? (await db.select().from(articles).where(and(eq(articles.id, id), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false))))[0] : undefined;
   if (id && !prev) return { error: 'Not found.' };
-  if (prev && !['draft', 'rejected'].includes(prev.status)) return { error: 'This article can no longer be edited.' };
+  if (prev && !['draft', 'pending', 'rejected'].includes(prev.status)) return { error: 'This article can no longer be edited.' };
 
   const file = fd.get('hero');
   const h = file instanceof File && file.size > 0
@@ -37,11 +39,17 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
 
   const values = {
     title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...(h.hero ?? {}), heroAlt: p.data.heroAlt,
-    status: submit ? ('pending' as const) : ('draft' as const), submittedAt: submit ? new Date() : null, reviewNote: null, updatedAt: new Date(),
+    status: submit ? ('pending' as const) : ('draft' as const), submittedAt: submit ? new Date() : null, reviewNote: null, aiReview: null, aiReviewedAt: null, updatedAt: new Date(),
   };
+  let savedId = prev?.id;
   try {
-    if (prev) await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id)));
-    else await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false });
+    if (prev) {
+      // Status in the WHERE: an owner approving at the same moment wins and this edit matches nothing.
+      const upd = await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ id: articles.id });
+      if (!upd.length) { if (h.hero) await removeBlob(h.hero.heroUrl); return { error: 'This article was just reviewed and can no longer be edited.' }; }
+    } else {
+      [{ id: savedId }] = await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false }).returning({ id: articles.id });
+    }
   } catch (e) {
     console.error('submission save failed', e);
     if (h.hero) await removeBlob(h.hero.heroUrl); // new blob would be orphaned
@@ -49,6 +57,7 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   }
   if (h.hero && prev?.heroUrl) await removeBlob(prev.heroUrl); // only after the DB points at the new image
 
+  if (submit && savedId) after(() => classifyAndStore(savedId).catch(() => null));
   await audit(submit ? 'submission_submit' : 'submission_draft', p.data.title, u.id);
   revalidatePath('/account');
   redirect(h.note ? `/account?note=${h.note}` : '/account');
@@ -57,7 +66,7 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
 export async function deleteDraft(fd: FormData) {
   const u = await userOrNull();
   if (!u) redirect('/login');
-  const gone = await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'rejected']))).returning({ url: articles.heroUrl });
+  const gone = await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ url: articles.heroUrl });
   for (const g of gone) await removeBlob(g.url);
   revalidatePath('/account');
 }

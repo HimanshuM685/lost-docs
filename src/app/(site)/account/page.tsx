@@ -67,7 +67,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <span className="status">{a.status}</span>
             <h3>{a.status === 'published' ? <Link href={`/articles/${a.slug}`}>{a.title}</Link> : a.title}</h3>
             {a.reviewNote && <p><b>Editor note:</b> {a.reviewNote}</p>}
-            {['draft', 'rejected'].includes(a.status) && !a.isOwnerPost && (
+            {a.status === 'pending' && <p className="meta">In review. You can still edit or withdraw it until it is approved.</p>}
+            {['draft', 'pending', 'rejected'].includes(a.status) && !a.isOwnerPost && (
               <div className="profile-actions">
                 <Link className="btn" href={`/write/${a.id}`}>Edit</Link>
                 <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><button className="btn">Delete</button></form>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { TOPICS } from '@/lib/topics';
+import { FEATURED, TOPICS } from '@/lib/topics';
 import { SITE } from '@/lib/site';
 import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
@@ -11,7 +11,7 @@ export function Masthead() {
       <div className="page">
         <Link className="brand" href="/">{SITE.name}</Link>
         <nav aria-label="Topics" className="desktop-nav">
-          {TOPICS.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
+          {FEATURED.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
           <Link href="/search">Search</Link>
           <ThemeToggle />
           <UserMenu />

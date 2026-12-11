@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { check, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, jsonb, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -36,6 +36,8 @@ export const articles = pgTable('articles', {
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   updatedAt: now(),
+  aiReview: jsonb('ai_review'), // advisory classifier output for the owner queue; see src/lib/classify.ts
+  aiReviewedAt: timestamp('ai_reviewed_at', { withTimezone: true }),
   heroUrl: text('hero_url'),
   heroAlt: text('hero_alt').notNull().default(''),
   heroBytes: integer('hero_bytes').notNull().default(0),

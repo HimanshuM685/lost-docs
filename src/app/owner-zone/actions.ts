@@ -1,8 +1,11 @@
 'use server';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { articles, comments, db, topics } from '@/db/client';
+import { classifyAndStore } from '@/lib/classify';
+import { allow } from '@/lib/ratelimit';
+import { getTopic } from '@/lib/topics';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
 import { slugRe } from '@/lib/slug';
@@ -26,6 +29,30 @@ export async function reject(fd: FormData) {
     .where(eq(articles.id, Number(fd.get('id')))).returning();
   if (a) { await audit('reject', a.slug, o.id); }
   refresh(); redirect(`${ownerBase()}/queue`);
+}
+
+export async function requestRewrite(fd: FormData) {
+  const o = await requireOwner();
+  const note = String(fd.get('note') ?? '').trim().slice(0, 1000);
+  const [a] = await db.update(articles).set({ status: 'rejected', reviewNote: note || 'Please revise this against the writing guidelines and resubmit.', updatedAt: new Date() })
+    .where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.status, 'pending'))).returning();
+  if (a) await audit('rewrite_requested', a.slug, o.id);
+  refresh(); redirect(`${ownerBase()}/queue`);
+}
+
+export async function setTopic(fd: FormData) {
+  const o = await requireOwner();
+  const topic = String(fd.get('topic'));
+  if (!getTopic(topic)) return;
+  const [a] = await db.update(articles).set({ topicSlug: topic, updatedAt: new Date() }).where(eq(articles.id, Number(fd.get('id')))).returning();
+  if (a) await audit('topic_set', `${a.slug}:${topic}`, o.id);
+  refresh();
+}
+
+export async function runAiCheck(fd: FormData) {
+  const o = await requireOwner();
+  if (await allow(o.id, 'ai', 60, 86400)) await classifyAndStore(Number(fd.get('id')));
+  refresh();
 }
 
 export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<FormState> {

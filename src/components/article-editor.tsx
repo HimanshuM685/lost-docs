@@ -2,12 +2,13 @@
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { previewMarkdown, type FormState } from '@/app/actions/submissions';
+import { PRINCIPLE, RULES } from '@/lib/guidelines';
 import { slugify } from '@/lib/slug';
 
 type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
 type Props = {
   a?: A; topics: { slug: string; name: string }[]; author: string;
-  mode: 'author' | 'owner'; guest: boolean; action: (s: FormState, fd: FormData) => Promise<FormState>; backHref: string;
+  mode: 'author' | 'owner'; guest: boolean; guidelines?: boolean; action: (s: FormState, fd: FormData) => Promise<FormState>; backHref: string;
 };
 type View = 'write' | 'preview' | 'split';
 
@@ -26,7 +27,7 @@ const TOOLS: { label: string; title: string; wrap?: [string, string, string]; li
 ];
 
 /** One editor for readers' submissions (mode=author) and the owner's own posts (mode=owner). */
-export function ArticleEditor({ a, topics, author, mode, guest, action: save, backHref }: Props) {
+export function ArticleEditor({ a, topics, author, mode, guest, guidelines, action: save, backHref }: Props) {
   const owner = mode === 'owner';
   const [state, action, pending] = useActionState(save, undefined);
   const [slug, setSlug] = useState(a?.slug ?? '');
@@ -158,11 +159,12 @@ export function ArticleEditor({ a, topics, author, mode, guest, action: save, ba
         </div>
         <div className="editor-actions">
           <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings((o) => !o)}>Settings</button>
-          <button ref={draftBtn} className="btn" name={field} value={owner ? 'keep' : 'draft'} disabled={pending}>{pending ? 'Saving…' : owner ? 'Save' : 'Save draft'}</button>
-          <button className="btn primary" name={field} value={owner ? 'published' : 'submit'} disabled={pending}>{owner ? (published ? 'Update' : 'Publish') : 'Submit for review'}</button>
+          <button ref={draftBtn} className="btn" name={field} value={owner ? 'keep' : 'draft'} disabled={pending}>{pending ? 'Saving…' : owner ? 'Save' : a?.status === 'pending' ? 'Withdraw to draft' : 'Save draft'}</button>
+          <button className="btn primary" name={field} value={owner ? 'published' : 'submit'} disabled={pending}>{owner ? (published ? 'Update' : 'Publish') : a?.status === 'pending' ? 'Update submission' : 'Submit for review'}</button>
         </div>
       </div>
 
+      {!owner && a?.status === 'pending' && <p className="editor-note">In review. “Update submission” saves your changes and keeps it in review; “Withdraw to draft” takes it out of review.</p>}
       {a?.reviewNote && <p className="editor-note"><b>Editor note:</b> {a.reviewNote}</p>}
       {state?.error && <p className="err" role="alert">{state.error}</p>}
 
@@ -192,6 +194,13 @@ export function ArticleEditor({ a, topics, author, mode, guest, action: save, ba
           {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
           <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
           {owner && published && <button className="btn" name="status" value="draft" disabled={pending}>Unpublish (back to draft)</button>}
+          {guidelines && (
+            <details className="guidelines">
+              <summary>Writing guidelines</summary>
+              <p>{PRINCIPLE}</p>
+              <ol>{RULES.map((r) => <li key={r.id}><b>{r.title}.</b> {r.text}</li>)}</ol>
+            </details>
+          )}
           {!owner && <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>}
         </aside>
       </div>

@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { articles, db } from '@/db/client';
 import { getTopics } from '@/lib/articles';
 import { requireUser } from '@/lib/session';
-import { SubmissionForm } from './form';
+import { saveSubmission } from '@/app/actions/submissions';
+import { ArticleEditor } from '@/components/article-editor';
 
 export const metadata = { title: 'Write', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export default async function Write({ params }: { params: Promise<{ id: string }
   }
   return (
     <>
-      <SubmissionForm author={u.name} topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt, heroUrl: a.heroUrl ?? null, status: a.status, reviewNote: a.reviewNote ?? null } : undefined} />
+      <ArticleEditor mode="author" action={saveSubmission} backHref="/account" author={u.name} topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt, heroUrl: a.heroUrl ?? null, status: a.status, reviewNote: a.reviewNote ?? null } : undefined} />
     </>
   );
 }

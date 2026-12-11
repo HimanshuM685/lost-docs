@@ -256,15 +256,16 @@ html[data-ads] .ad::before { content: 'Advertisement'; display: block; font: 11p
 .status { font: 700 11px var(--sans); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--rule); }
 
 /* ---------- owner area ---------- */
+.admin:has(.editor) { max-width: var(--maxw); }
 .admin { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; font: 15px/1.5 var(--sans); }
-.admin h1 { font-size: 28px; margin: 16px 0; }
+.admin h1:not(.editor *) { font-size: 28px; margin: 16px 0; }
 .admin nav { display: flex; gap: 16px; align-items: center; padding-bottom: 12px; border-bottom: 3px solid var(--text); }
 .admin nav .sp { margin-right: auto; font: 800 20px var(--display); }
-.admin form { display: grid; gap: 12px; max-width: 720px; }
-.admin label { display: grid; gap: 4px; font-weight: 700; }
-.admin input, .admin select, .admin textarea { font: inherit; padding: 8px; border: 1px solid var(--field-border); background: var(--surface); color: var(--text); }
-.admin textarea { min-height: 420px; line-height: 1.5; }
-.admin button { font: 700 14px var(--sans); background: var(--teal); color: #fff; border: 0; padding: 10px 16px; cursor: pointer; justify-self: start; }
+.admin form:not(.editor) { display: grid; gap: 12px; max-width: 720px; }
+.admin label:not(.editor *) { display: grid; gap: 4px; font-weight: 700; }
+.admin input:not(.editor *), .admin select:not(.editor *), .admin textarea:not(.editor *) { font: inherit; padding: 8px; border: 1px solid var(--field-border); background: var(--surface); color: var(--text); }
+.admin textarea:not(.editor *) { min-height: 420px; line-height: 1.5; }
+.admin button:not(.editor *) { font: 700 14px var(--sans); background: var(--teal); color: #fff; border: 0; padding: 10px 16px; cursor: pointer; justify-self: start; }
 .admin button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .admin table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .admin th, .admin td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }

@@ -1,9 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { previewMarkdown, saveSubmission } from '@/app/actions/submissions';
+import { previewMarkdown } from '@/app/actions/submissions';
+import { slugify } from '@/lib/validate';
 
-type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote: string | null };
+type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
+type FormState = { error?: string } | undefined;
+type Props = {
+  a?: A; topics: { slug: string; name: string }[]; author: string;
+  mode: 'author' | 'owner'; action: (s: FormState, fd: FormData) => Promise<FormState>; backHref: string;
+};
 type View = 'write' | 'preview' | 'split';
 
 // [before, after, placeholder] wrapped around the selection; line=true prefixes each line instead.
@@ -20,8 +26,12 @@ const TOOLS: { label: string; title: string; wrap?: [string, string, string]; li
   { label: 'Image', title: 'Image link', wrap: ['![', '](https://)', 'alt text'] },
 ];
 
-export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: string; name: string }[]; author: string }) {
-  const [state, action, pending] = useActionState(saveSubmission, undefined);
+/** One editor for readers' submissions (mode=author) and the owner's own posts (mode=owner). */
+export function ArticleEditor({ a, topics, author, mode, action: save, backHref }: Props) {
+  const owner = mode === 'owner';
+  const [state, action, pending] = useActionState(save, undefined);
+  const [slug, setSlug] = useState(a?.slug ?? '');
+  const [slugTouched, setSlugTouched] = useState(!!a);
   const [title, setTitle] = useState(a?.title ?? '');
   const [summary, setSummary] = useState(a?.summary ?? '');
   const [body, setBody] = useState(a?.bodyMd ?? '');
@@ -45,9 +55,9 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
   useEffect(() => {
     if (view === 'write') return;
     let live = true;
-    const t = setTimeout(() => { previewMarkdown(body).then((h) => { if (live) setHtml(h); }).catch(() => {}); }, 400);
+    const t = setTimeout(() => { previewMarkdown(body, owner).then((h) => { if (live) setHtml(h); }).catch(() => {}); }, 400);
     return () => { live = false; clearTimeout(t); };
-  }, [view, body]);
+  }, [view, body, owner]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -104,6 +114,9 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
     setHeroSrc(blobUrl.current ?? a?.heroUrl ?? null); setDirty(true);
   };
   const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true); };
+  const onTitle = (v: string) => { setTitle(v); setDirty(true); if (owner && !slugTouched) setSlug(slugify(v)); };
+  const published = a?.status === 'published';
+  const field = owner ? 'status' : 'intent';
 
   const preview = (
     <div className="editor-preview">
@@ -112,7 +125,7 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
         <span className="tag">{topicName}</span>
         <h1>{title || 'Untitled'}</h1>
         {summary && <p className="summary">{summary}</p>}
-        <div className="byline"><span className="avatar" aria-hidden="true">{author[0]}</span><span><b>{author}</b> (guest author)<br />{mins} min read</span></div>
+        <div className="byline"><span className="avatar" aria-hidden="true">{author[0]}</span><span><b>{author}</b>{owner ? '' : ' (guest author)'}<br />{mins} min read</span></div>
       </header>
       {heroSrc && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={heroSrc} alt={alt} /></figure>}
       <article className="prose">{body.trim() ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <p className="meta">Nothing to preview yet.</p>}</article>
@@ -123,8 +136,8 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
     <form ref={form} className="editor" action={action} onKeyDown={onFormKey} onSubmit={() => setDirty(false)}>
       {a && <input type="hidden" name="id" value={a.id} />}
       <div className="editor-bar">
-        <Link href="/account" className="editor-back">← Back</Link>
-        <span className="editor-status">{a?.status === 'rejected' ? 'Changes requested' : 'Draft'}{dirty ? ' · unsaved' : ''}</span>
+        <Link href={backHref} className="editor-back">← Back</Link>
+        <span className="editor-status">{published ? 'Published' : a?.status === 'rejected' ? 'Changes requested' : 'Draft'}{dirty ? ' · unsaved' : ''}</span>
         <div className="editor-tabs" role="tablist" aria-label="Editor view">
           {(['write', 'preview', 'split'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} className={v === 'split' ? 'wide-only' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>
@@ -132,8 +145,8 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
         </div>
         <div className="editor-actions">
           <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings((o) => !o)}>Settings</button>
-          <button ref={draftBtn} className="btn" name="intent" value="draft" disabled={pending}>{pending ? 'Saving…' : 'Save draft'}</button>
-          <button className="btn primary" name="intent" value="submit" disabled={pending}>Submit for review</button>
+          <button ref={draftBtn} className="btn" name={field} value="draft" disabled={pending}>{pending ? 'Saving…' : 'Save draft'}</button>
+          <button className="btn primary" name={field} value={owner ? 'published' : 'submit'} disabled={pending}>{owner ? (published ? 'Update' : 'Publish') : 'Submit for review'}</button>
         </div>
       </div>
 
@@ -142,7 +155,7 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
 
       <div className={`editor-main view-${view}`}>
         <div className="editor-write">
-          <input className="editor-title" name="title" value={title} onChange={(e) => touch(setTitle)(e.target.value)} placeholder="Title" maxLength={140} required aria-label="Title" />
+          <input className="editor-title" name="title" value={title} onChange={(e) => onTitle(e.target.value)} placeholder="Title" maxLength={140} required aria-label="Title" />
           <div className="editor-summary">
             <input name="summary" value={summary} onChange={(e) => touch(setSummary)(e.target.value)} placeholder="One-line summary shown under the title and in search results" maxLength={240} required aria-label="Summary" />
             <span>{summary.length}/240</span>
@@ -150,13 +163,14 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
           <div className="editor-toolbar" role="toolbar" aria-label="Formatting">
             {TOOLS.map((t) => <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => edit(t)}>{t.label}</button>)}
           </div>
-          <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder="Write in Markdown. HTML is removed." maxLength={60000} required aria-label="Body (Markdown)" />
+          <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder={owner ? 'Write in Markdown. Raw HTML is allowed for you.' : 'Write in Markdown. HTML is removed.'} maxLength={60000} required aria-label="Body (Markdown)" />
           <p className="editor-count">{words} words · {mins} min read · {body.length.toLocaleString()}/60,000</p>
         </div>
         <div className="editor-pane">{preview}</div>
 
         <aside className={`editor-settings${settings ? ' open' : ''}`} aria-label="Article settings">
           <h2>Settings</h2>
+          {owner && <label>Slug<input name="slug" value={slug} onChange={(e) => { setSlug(e.target.value); setSlugTouched(true); setDirty(true); }} pattern="[a-z0-9]+(-[a-z0-9]+)*" required /></label>}
           <label>Topic<select name="topic" value={topic} onChange={(e) => touch(setTopic)(e.target.value)}>{topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select></label>
           <label>Hero image
             <input name="hero" type="file" accept="image/png,image/jpeg,image/webp" onChange={onHero} />
@@ -164,7 +178,7 @@ export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: s
           </label>
           {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
           <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
-          <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>
+          {!owner && <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>}
         </aside>
       </div>
     </form>

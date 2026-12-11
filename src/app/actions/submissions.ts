@@ -62,9 +62,9 @@ export async function deleteDraft(fd: FormData) {
 }
 
 /** Editor preview: the same sanitized pipeline readers get for guest posts. */
-export async function previewMarkdown(md: string): Promise<string> {
+export async function previewMarkdown(md: string, trusted = false): Promise<string> {
   const u = await userOrNull();
   if (!u) return '';
   if (!(await allow(u.id, 'preview', 120, 3600))) return '<p>Too many previews. Wait a bit.</p>';
-  return (await renderMarkdown(md.slice(0, 60_000), { trusted: false, ads: false })).html;
+  return (await renderMarkdown(md.slice(0, 60_000), { trusted: trusted && u.isOwner, ads: false })).html;
 }

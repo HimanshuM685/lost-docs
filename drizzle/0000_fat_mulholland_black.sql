@@ -16,8 +16,6 @@ CREATE TABLE "articles" (
 	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
 	"hero_url" text,
 	"hero_alt" text DEFAULT '' NOT NULL,
-	"hero_bytes" integer DEFAULT 0 NOT NULL,
-	"hero_hash" text,
 	"search" "tsvector" GENERATED ALWAYS AS (setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', summary), 'B') || to_tsvector('english', body_md)) STORED,
 	CONSTRAINT "articles_slug_unique" UNIQUE("slug")
 );

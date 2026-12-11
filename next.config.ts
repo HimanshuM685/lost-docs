@@ -16,6 +16,8 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Vercel Functions cap request bodies at 4.5 MB; image (<=3.5 MB) + article text must fit.
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
   async headers() {
     const base = [

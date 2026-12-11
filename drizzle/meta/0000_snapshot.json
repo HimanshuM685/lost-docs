@@ -1,5 +1,5 @@
 {
-  "id": "73575f58-dcb8-4fdf-a587-a2954848ad34",
+  "id": "49df605e-ff42-4604-b444-c7adb33786c3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -103,19 +103,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "hero_bytes": {
-          "name": "hero_bytes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "hero_hash": {
-          "name": "hero_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "search": {
           "name": "search",

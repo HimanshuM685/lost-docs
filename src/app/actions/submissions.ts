@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { articles, db, topics } from '@/db/client';
-import { removeBlob, storeHero } from '@/lib/images';
+import { prepareHero, removeBlob } from '@/lib/images';
 import { allow } from '@/lib/ratelimit';
 import { audit, userOrNull } from '@/lib/session';
 import { articleInput, slugify, suffix } from '@/lib/validate';
@@ -28,24 +28,28 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   if (id && !prev) return { error: 'Not found.' };
   if (prev && !['draft', 'rejected'].includes(prev.status)) return { error: 'This article can no longer be edited.' };
 
-  let hero = { heroUrl: prev?.heroUrl ?? null, heroBytes: prev?.heroBytes ?? 0, heroHash: prev?.heroHash ?? null };
   const file = fd.get('hero');
-  if (file instanceof File && file.size > 0) {
-    const r = await storeHero(file, { userId: u.id, prev: prev ? { url: prev.heroUrl, hash: prev.heroHash } : undefined });
-    if ('error' in r) return { error: r.error };
-    if ('url' in r) hero = { heroUrl: r.url, heroBytes: r.bytes, heroHash: r.hash };
-  }
+  const h = file instanceof File && file.size > 0
+    ? await prepareHero(file, { userId: u.id, prev: prev ? { url: prev.heroUrl, hash: prev.heroHash } : undefined })
+    : {};
 
   const values = {
-    title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...hero, heroAlt: p.data.heroAlt,
+    title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...(h.hero ?? {}), heroAlt: p.data.heroAlt,
     status: submit ? ('pending' as const) : ('draft' as const), submittedAt: submit ? new Date() : null, reviewNote: null, updatedAt: new Date(),
   };
-  if (prev) await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id)));
-  else await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false });
+  try {
+    if (prev) await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id)));
+    else await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false });
+  } catch (e) {
+    console.error('submission save failed', e);
+    if (h.hero) await removeBlob(h.hero.heroUrl); // new blob would be orphaned
+    return { error: 'Could not save right now. Your text is still in the form; try again.' };
+  }
+  if (h.hero && prev?.heroUrl) await removeBlob(prev.heroUrl); // only after the DB points at the new image
 
   await audit(submit ? 'submission_submit' : 'submission_draft', p.data.title, u.id);
   revalidatePath('/account');
-  redirect('/account');
+  redirect(h.note ? `/account?note=${h.note}` : '/account');
 }
 
 export async function deleteDraft(fd: FormData) {

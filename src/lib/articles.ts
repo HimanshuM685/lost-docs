@@ -7,7 +7,7 @@ const live = eq(articles.status, 'published');
 
 const cols = {
   id: articles.id, slug: articles.slug, title: articles.title, summary: articles.summary, topicSlug: articles.topicSlug,
-  publishedAt: articles.publishedAt, authorId: articles.authorId, isOwnerPost: articles.isOwnerPost, heroUrl: articles.heroUrl, heroAlt: articles.heroAlt,
+  publishedAt: articles.publishedAt, authorId: articles.authorId, isOwnerPost: articles.isOwnerPost, heroUrl: articles.heroUrl, heroAlt: articles.heroAlt, heroW: articles.heroW, heroH: articles.heroH,
 };
 export type Card = Awaited<ReturnType<typeof getPublished>>[number];
 

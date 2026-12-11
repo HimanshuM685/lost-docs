@@ -1,53 +1,66 @@
 import { createHash } from 'node:crypto';
 import { del, put } from '@vercel/blob';
 import { sql } from 'drizzle-orm';
-import sharp from 'sharp';
 import { articles, db } from '@/db/client';
-import { allow } from './ratelimit';
+import { encodeHero, isOurBlob } from './image-core';
+import { canUse, recordUse, type Limit } from './ratelimit';
 
-export const MAX_INPUT = 4_000_000;
+export const MAX_INPUT = 3_500_000; // Vercel Functions cap request bodies at 4.5 MB (form text shares it)
 export const MAX_STORE_BYTES = 800_000_000; // stay under Hobby's 1 GB
-const GLOBAL_PER_DAY = 100;
-const USER_PER_DAY = 3;
-const ALLOWED = new Set(['png', 'jpeg', 'webp']);
+export const GLOBAL_PER_DAY = 100;
+export const USER_PER_DAY = 3;
 
-/** Decode by content (not the client's MIME), shrink to <=1600px, WebP, no metadata. */
-export async function encodeHero(input: Buffer) {
-  const meta = await sharp(input, { limitInputPixels: 40_000_000 }).metadata();
-  if (!meta.format || !ALLOWED.has(meta.format)) throw new Error('format');
-  return sharp(input, { limitInputPixels: 40_000_000 })
-    .rotate()
-    .resize({ width: 1600, withoutEnlargement: true })
-    .webp({ quality: 78 })
-    .toBuffer({ resolveWithObject: true });
+export type HeroFields = { heroUrl: string; heroBytes: number; heroHash: string; heroW: number; heroH: number };
+export type PrevHero = { url: string | null; hash: string | null };
+
+export async function storedBytes() {
+  const [r] = await db.select({ total: sql<number>`coalesce(sum(${articles.heroBytes}), 0)::bigint` }).from(articles);
+  return Number(r.total);
 }
 
-export const isOurBlob = (url: string | null | undefined): url is string => !!url && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//.test(url);
-export const removeBlob = async (url: string | null | undefined) => { if (isOurBlob(url)) await del(url).catch(() => {}); };
+export async function removeBlob(url: string | null | undefined) {
+  if (!isOurBlob(url)) return;
+  try { await del(url); } catch (e) { console.error('blob delete failed (counts toward storage until removed):', url, e); }
+}
 
-export type Hero = { url: string; bytes: number; hash: string } | { unchanged: true } | { error: string };
+const real = {
+  storedBytes, canUse, recordUse,
+  put: async (path: string, data: Buffer) => (await put(path, data, { access: 'public', addRandomSuffix: true, contentType: 'image/webp', cacheControlMaxAge: 31536000 })).url,
+};
 
 /**
- * Re-encodes and uploads a hero image. Returns {unchanged} when the same file was already stored,
- * and deletes the previous blob after a successful replace.
+ * Validates, shrinks and uploads a hero image. Never throws and never deletes anything:
+ * the caller deletes the old blob only AFTER its DB write succeeds (and the new one if the write fails).
+ * Returns {} when nothing changed, {hero} when stored, {note} (a NOTES code) when the image was skipped.
  */
-export async function storeHero(file: File, o: { userId: string; prev?: { url: string | null; hash: string | null } }): Promise<Hero> {
-  if (file.size > MAX_INPUT) return { error: 'Image must be under 4 MB.' };
+export async function prepareHero(
+  file: File,
+  o: { userId: string; owner?: boolean; prev?: PrevHero },
+  deps = real,
+): Promise<{ hero?: HeroFields; note?: string }> {
+  if (file.size > MAX_INPUT) return { note: 'img-big' };
   const raw = Buffer.from(await file.arrayBuffer());
   const hash = createHash('sha256').update(raw).digest('hex');
-  if (o.prev?.hash === hash && o.prev.url) return { unchanged: true };
+  if (o.prev?.url && o.prev.hash === hash) return {};
+
+  // Cheap checks first, before any CPU-heavy decode. Owner skips the per-day caps, not the storage cap.
+  const limits: Limit[] = o.owner ? [] : [
+    { subject: o.userId, key: 'blob_put', max: USER_PER_DAY, windowSec: 86400 },
+    { subject: 'global', key: 'blob_put', max: GLOBAL_PER_DAY, windowSec: 86400 },
+  ];
+  if (!(await deps.canUse(limits))) return { note: 'img-limit' };
 
   let out;
-  try { out = await encodeHero(raw); } catch { return { error: 'Use a PNG, JPEG or WebP image.' }; }
+  try { out = await encodeHero(raw); } catch { return { note: 'img-format' }; }
 
-  const [{ total }] = await db.select({ total: sql<number>`coalesce(sum(${articles.heroBytes}), 0)::bigint` }).from(articles);
-  if (Number(total) + out.data.length > MAX_STORE_BYTES) return { error: 'Image uploads are paused for now. Submit without an image.' };
-  if (!(await allow('global', 'blob_put', GLOBAL_PER_DAY, 86400))) return { error: 'Image uploads are paused for today. Submit without an image.' };
-  if (!(await allow(o.userId, 'blob_put', USER_PER_DAY, 86400))) return { error: 'Image upload limit reached for today.' };
+  if ((await deps.storedBytes()) + out.data.length > MAX_STORE_BYTES) return { note: 'img-paused' };
 
-  const res = await put(`hero/${hash.slice(0, 16)}.webp`, out.data, {
-    access: 'public', addRandomSuffix: true, contentType: 'image/webp', cacheControlMaxAge: 31536000,
-  });
-  await removeBlob(o.prev?.url);
-  return { url: res.url, bytes: out.data.length, hash };
+  await deps.recordUse(limits); // only now: bad files and refused uploads never spend budget
+  try {
+    const url = await deps.put(`hero/${hash.slice(0, 16)}.webp`, out.data);
+    return { hero: { heroUrl: url, heroBytes: out.data.length, heroHash: hash, heroW: out.info.width, heroH: out.info.height } };
+  } catch (e) {
+    console.error('blob put failed', e);
+    return { note: 'img-failed' };
+  }
 }

@@ -39,6 +39,8 @@ export const articles = pgTable('articles', {
   heroAlt: text('hero_alt').notNull().default(''),
   heroBytes: integer('hero_bytes').notNull().default(0),
   heroHash: text('hero_hash'),
+  heroW: integer('hero_w'),
+  heroH: integer('hero_h'),
   search: tsvector('search').generatedAlwaysAs((): SQL => sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', summary), 'B') || to_tsvector('english', body_md)`),
 }, (t) => [
   index('articles_status_pub_idx').on(t.status, t.publishedAt.desc()),

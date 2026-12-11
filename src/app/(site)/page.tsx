@@ -17,7 +17,7 @@ export default async function Home() {
           <h1><Link href={`/articles/${lead.slug}`}>{lead.title}</Link></h1>
           <p>{lead.summary}</p>
           <span className="meta">{fmtDate(lead.publishedAt)}</span>
-          {lead.heroUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={lead.heroUrl} alt={lead.heroAlt} width={1600} height={900} decoding="async" />}
+          {lead.heroUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={lead.heroUrl} alt={lead.heroAlt} width={lead.heroW ?? 1600} height={lead.heroH ?? 900} decoding="async" fetchPriority="high" />}
         </div>
         <div className="side">
           {side.map((s) => (

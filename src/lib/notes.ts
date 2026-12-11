@@ -1,0 +1,8 @@
+/** Fixed messages only: the URL carries a code, never free text. */
+export const NOTES: Record<string, string> = {
+  'img-format': 'Saved without the image: use a PNG, JPEG or WebP file.',
+  'img-big': 'Saved without the image: it is over 3.5 MB.',
+  'img-paused': 'Saved without the image: image uploads are paused for now.',
+  'img-limit': 'Saved without the image: you reached today’s image upload limit.',
+  'img-failed': 'Saved without the image: the upload failed. Try again later.',
+};

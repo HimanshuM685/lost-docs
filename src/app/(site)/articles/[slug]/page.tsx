@@ -14,7 +14,7 @@ type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P) {
   const a = await getBySlug((await params).slug);
   if (!a) return {};
-  const img = a.heroUrl ?? `/og/${a.slug}`;
+  const img = `/og/${a.slug}`; // PNG from next/og: scrapers handle it, unlike WebP
   return {
     title: a.title, description: a.summary, alternates: { canonical: `/articles/${a.slug}` },
     openGraph: { type: 'article', title: a.title, description: a.summary, images: [img], publishedTime: a.publishedAt?.toISOString() },
@@ -37,7 +37,7 @@ export default async function ArticlePage({ params }: P) {
         <p className="summary">{a.summary}</p>
         <span className="meta">{guest ?? SITE.author.name}{guest ? ' (guest author)' : ''} · {fmtDate(a.publishedAt)} · {minutes(a.bodyMd)} min read</span>
       </header>
-      {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={1600} height={900} decoding="async" fetchPriority="high" /></figure>}
+      {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} decoding="async" fetchPriority="high" /></figure>}
       <div className="layout">
         <article className="prose">
           {toc.length > 0 && <details className="toc-mobile"><summary>Contents</summary><ol>{toc}</ol></details>}

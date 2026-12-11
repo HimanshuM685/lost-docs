@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { encodeHero, isOurBlob } from './images';
+import { encodeHero, isOurBlob } from './image-core';
 
-test('large photo becomes small webp <=1600px, metadata stripped', async () => {
+async function photo() {
   const noise = Buffer.alloc(3000 * 2000 * 3);
   for (let i = 0; i < noise.length; i++) { const px = i / 3; noise[i] = ((px % 3000) / 12 + Math.floor(px / 3000) / 10 + (i % 3) * 40 + ((i * 7919) % 5)) % 256; }
-  const png = await sharp(noise, { raw: { width: 3000, height: 2000, channels: 3 } }).withMetadata({ exif: { IFD0: { Copyright: 'secret' } } }).png().toBuffer();
+  return sharp(noise, { raw: { width: 3000, height: 2000, channels: 3 } }).withMetadata({ exif: { IFD0: { Copyright: 'secret' } } }).png().toBuffer();
+}
+
+test('large photo becomes small webp <=1600px, metadata stripped', async () => {
+  const png = await photo();
   const { data, info } = await encodeHero(png);
   assert.equal(info.format, 'webp');
   assert.ok(info.width <= 1600);

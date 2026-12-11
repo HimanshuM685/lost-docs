@@ -54,3 +54,18 @@ export function Footer() {
     </footer>
   );
 }
+
+export function CompactFooter() {
+  return (
+    <footer className="footer compact">
+      <div className="page">
+        <span>© {new Date().getFullYear()} {SITE.name}</span>
+        <nav aria-label="Site">
+          <Link href="/about">About</Link><Link href="/contact">Contact</Link>
+          <Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link>
+          <a href="/rss.xml">RSS</a>
+        </nav>
+      </div>
+    </footer>
+  );
+}

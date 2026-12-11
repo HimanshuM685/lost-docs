@@ -9,3 +9,15 @@ test('ad marker goes between h2s, never inside code', async () => {
   assert.equal((html.match(/data-ad="mid"/g) ?? []).length, 1);
   assert.ok(html.indexOf('data-ad="mid"') > html.indexOf('</pre>'));
 });
+
+test('untrusted markdown is sanitized', async () => {
+  const md = '<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[a](javascript:alert(1)) [b](https://ok.com)\n\n<div class="callout">x</div>';
+  const { html } = await renderMarkdown(md, { trusted: false });
+  for (const bad of ['<script', 'onerror', 'javascript:', 'class="callout"']) assert.ok(!html.includes(bad), bad);
+  assert.ok(html.includes('rel="nofollow ugc'));
+});
+
+test('trusted markdown keeps callouts', async () => {
+  const { html } = await renderMarkdown('<div class="callout">x</div>', { trusted: true });
+  assert.ok(html.includes('class="callout"'));
+});

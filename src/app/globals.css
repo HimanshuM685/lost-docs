@@ -108,3 +108,20 @@ html[data-ads] .ad::before { content: 'Advertisement'; display: block; font: 11p
 .admin .editor { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: none; }
 .admin .preview { border: 1px solid var(--rule); padding: 16px; background: var(--cream); font: 16px/1.6 var(--serif); overflow: auto; max-height: 700px; }
 @media (max-width: 900px) { .admin .editor { grid-template-columns: 1fr; } }
+
+/* engagement */
+.engage { margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 20px; font-size: 16px; }
+.engage .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.engage button, .btn { font: 700 13px var(--mono); background: transparent; color: var(--teal); border: 1px solid var(--teal); padding: 6px 12px; cursor: pointer; }
+.engage button.on, .btn.primary { background: var(--teal); color: var(--cream); }
+.engage h2 { font-size: 24px; margin: 24px 0 8px; }
+.comments { list-style: none; padding: 0; margin: 0 0 16px; }
+.comments li { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+.comments p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.engage textarea, .form textarea, .form input, .form select { width: 100%; font: 16px/1.5 var(--serif); padding: 8px; border: 1px solid var(--rule); background: #fff; }
+.engage .err, .form .err { color: #b3412f; font-weight: 700; }
+.form { display: grid; gap: 12px; max-width: 760px; margin-top: 16px; }
+.form label { display: grid; gap: 4px; font: 700 13px var(--mono); }
+.form textarea { min-height: 360px; font: 14px/1.5 var(--mono); }
+.form button { justify-self: start; }
+.status { font: 700 11px var(--mono); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--rule); }

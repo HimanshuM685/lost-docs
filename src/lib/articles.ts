@@ -1,13 +1,13 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import readingTime from 'reading-time';
-import { articles, db, topics } from '@/db/client';
+import { articles, db, profiles, topics } from '@/db/client';
 
 export type Article = typeof articles.$inferSelect;
 const live = eq(articles.status, 'published');
 
 const cols = {
   id: articles.id, slug: articles.slug, title: articles.title, summary: articles.summary, topicSlug: articles.topicSlug,
-  publishedAt: articles.publishedAt, heroUrl: articles.heroUrl, heroAlt: articles.heroAlt,
+  publishedAt: articles.publishedAt, authorId: articles.authorId, isOwnerPost: articles.isOwnerPost, heroUrl: articles.heroUrl, heroAlt: articles.heroAlt,
 };
 export type Card = Awaited<ReturnType<typeof getPublished>>[number];
 
@@ -33,3 +33,9 @@ export async function search(q: string) {
 
 export const minutes = (md: string) => Math.max(1, Math.round(readingTime(md).minutes));
 export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+
+export async function authorOf(a: { authorId: string; isOwnerPost: boolean }) {
+  if (a.isOwnerPost) return null;
+  const [p] = await db.select().from(profiles).where(eq(profiles.userId, a.authorId));
+  return p?.name ?? 'Guest author';
+}

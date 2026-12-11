@@ -1,11 +1,12 @@
 import rehypeShiki from '@shikijs/rehype';
+import rehypeSanitize from 'rehype-sanitize';
 import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import type { Root, Element } from 'hast';
+import type { Element, Root } from 'hast';
 
 export type Heading = { id: string; text: string };
 
@@ -21,15 +22,29 @@ export function rehypeAd() {
   };
 }
 
-export async function renderMarkdown(md: string, { ads = true } = {}) {
+/** Untrusted links: no referrer, no SEO credit. */
+function rehypeUgcLinks() {
+  return (tree: Root) => {
+    const walk = (n: any) => {
+      if (n.type === 'element' && n.tagName === 'a') n.properties = { ...n.properties, rel: 'nofollow ugc noopener noreferrer', target: '_blank' };
+      (n.children ?? []).forEach(walk);
+    };
+    walk(tree);
+  };
+}
+
+/**
+ * trusted=true  : owner content, raw HTML allowed (callouts).
+ * trusted=false : reader content, raw HTML dropped and output sanitized.
+ */
+export async function renderMarkdown(md: string, { trusted = false, ads = true } = {}) {
   const headings: Heading[] = [];
   const collect = () => (tree: Root) => {
-    for (const n of tree.children)
-      if (n.type === 'element' && n.tagName === 'h2') headings.push({ id: String(n.properties.id), text: text(n) });
+    for (const n of tree.children) if (n.type === 'element' && n.tagName === 'h2') headings.push({ id: String(n.properties.id), text: text(n) });
   };
-  const p = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true })
-    .use(rehypeSlug).use(collect).use(rehypeShiki, { theme: 'github-light' });
+  const p = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: trusted });
+  if (!trusted) p.use(rehypeSanitize).use(rehypeUgcLinks);
+  p.use(rehypeSlug).use(collect).use(rehypeShiki, { theme: 'github-light' });
   if (ads) p.use(rehypeAd);
-  const html = String(await p.use(rehypeStringify, { allowDangerousHtml: true }).process(md));
-  return { html, headings };
+  return { html: String(await p.use(rehypeStringify, { allowDangerousHtml: trusted }).process(md)), headings };
 }

@@ -1,16 +1,16 @@
 # Lost Docs
 
-Next.js (App Router) + Neon Postgres + Drizzle, deployed on Vercel. Articles live in the `articles` table and are written in `/admin` (password + TOTP 2FA).
+One Next.js app (Vercel) on Neon. Identity: Neon Auth (Managed Better Auth) with Google sign-in. Content/engagement: Neon Postgres via Drizzle.
+
+- Readers: sign in, like/dislike, comment, bookmark, submit articles (owner-approved; you contact authors by email yourself).
+- Owner: the account whose verified email equals `OWNER_EMAIL`. Owner UI exists only at `/$OWNER_PATH` (404 everywhere else, including /admin and /dev). Every owner page and action re-checks the owner role server-side.
 
 ## Setup
-1. Vercel: add the Neon integration (Marketplace) and Vercel Blob. Copy env to `.env.local` (see `.env.example`). Generate `TOTP_ENC_KEY` with `openssl rand -hex 32`.
-2. `npm i && npm run db:migrate` (tables from `drizzle/`)
-3. `npm run admin` (creates/resets the admin; rerun = password + 2FA recovery)
-4. `npm run db:seed` (topics + imports `scripts/seed-articles/*.md`; delete that folder after)
-5. `npm run dev`, log in at `/admin/login`, set up 2FA.
+1. Neon: enable Auth on the project's branch (AWS region required): `neon.ts` -> `export default defineConfig({ auth: true })`, then `neon deploy`. Add Google OAuth (own client id/secret for production) and trusted domains: `https://articles.007575.xyz`, your Vercel preview URL, localhost.
+2. Copy `.env.example` to `.env.local`, fill it (`openssl rand -hex 12` for OWNER_PATH).
+3. `npm i && npm run db:migrate && npm run db:seed`
+4. `npm run dev`, sign in with the OWNER_EMAIL Google account, open `/<OWNER_PATH>`.
+5. Seeded articles are marked owner posts; edit them in the owner area.
 
-Schema change: edit `src/db/schema.ts`, `npm run db:generate`, `npm run db:migrate`.
-Public pages are ISR (1h); saving in admin revalidates immediately. `npm test` runs the small checks.
-
-## Before launch
-Delete `hello-lost-docs` placeholder, write real articles, fill Analytics in `/privacy`, set `NEXT_PUBLIC_ADSENSE_*`, turn on Google's EEA consent message in AdSense, link from 007575.xyz, reach 15 articles then request AdSense review.
+Schema change: edit `src/db/schema.ts`, `npm run db:generate`, `npm run db:migrate`. `npm test` runs the checks.
+Public pages are ISR (1h); owner actions revalidate immediately. Engagement (likes/comments) loads client-side so articles stay cached.

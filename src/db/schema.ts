@@ -1,23 +1,16 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { boolean, customType, index, integer, pgEnum, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { check, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean } from 'drizzle-orm/pg-core';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
-export const users = pgTable('users', {
-  id: serial('id').primaryKey(),
-  email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
-  totpSecret: text('totp_secret'), // AES-GCM encrypted, see lib/crypto.ts
-  totpEnabled: boolean('totp_enabled').notNull().default(false),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
-
-export const sessions = pgTable('sessions', {
-  id: text('id').primaryKey(), // sha256 of the cookie token
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  ip: text('ip'),
-  userAgent: text('user_agent'),
+// user ids below are neon_auth user ids (text). Identity itself lives in Neon Auth.
+export const profiles = pgTable('profiles', {
+  userId: text('user_id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email'), // owner-only: lets the owner contact authors manually; never shown publicly
+  image: text('image'),
+  updatedAt: now(),
 });
 
 export const topics = pgTable('topics', {
@@ -26,7 +19,7 @@ export const topics = pgTable('topics', {
   sort: integer('sort').notNull().default(0),
 });
 
-export const status = pgEnum('article_status', ['draft', 'published']);
+export const status = pgEnum('article_status', ['draft', 'pending', 'published', 'rejected']);
 
 export const articles = pgTable('articles', {
   id: serial('id').primaryKey(),
@@ -35,24 +28,59 @@ export const articles = pgTable('articles', {
   summary: text('summary').notNull(),
   bodyMd: text('body_md').notNull().default(''),
   topicSlug: text('topic_slug').notNull().references(() => topics.slug),
-  authorId: integer('author_id').notNull().references(() => users.id),
+  authorId: text('author_id').notNull(),
+  isOwnerPost: boolean('is_owner_post').notNull().default(false),
   status: status('status').notNull().default('draft'),
+  reviewNote: text('review_note'),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: now(),
   heroUrl: text('hero_url'),
   heroAlt: text('hero_alt').notNull().default(''),
   search: tsvector('search').generatedAlwaysAs((): SQL => sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', summary), 'B') || to_tsvector('english', body_md)`),
 }, (t) => [
   index('articles_status_pub_idx').on(t.status, t.publishedAt.desc()),
   index('articles_topic_pub_idx').on(t.topicSlug, t.publishedAt.desc()),
+  index('articles_author_idx').on(t.authorId),
   index('articles_search_idx').using('gin', t.search),
 ]);
 
+export const commentStatus = pgEnum('comment_status', ['visible', 'hidden']);
+
+export const comments = pgTable('comments', {
+  id: serial('id').primaryKey(),
+  articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull(),
+  body: text('body').notNull(),
+  status: commentStatus('status').notNull().default('visible'),
+  createdAt: now(),
+}, (t) => [index('comments_article_idx').on(t.articleId, t.createdAt), check('comments_len', sql`char_length(${t.body}) between 1 and 2000`)]);
+
+export const reactions = pgTable('reactions', {
+  articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull(),
+  value: smallint('value').notNull(),
+  createdAt: now(),
+}, (t) => [primaryKey({ columns: [t.articleId, t.userId] }), check('reactions_value', sql`${t.value} in (-1, 1)`)]);
+
+export const bookmarks = pgTable('bookmarks', {
+  userId: text('user_id').notNull(),
+  articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),
+  createdAt: now(),
+}, (t) => [primaryKey({ columns: [t.userId, t.articleId] })]);
+
+export const rateEvents = pgTable('rate_events', {
+  id: serial('id').primaryKey(),
+  subject: text('subject').notNull(),
+  key: text('key').notNull(),
+  at: now(),
+}, (t) => [index('rate_idx').on(t.subject, t.key, t.at)]);
+
 export const auditLog = pgTable('audit_log', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+  userId: text('user_id'),
   action: text('action').notNull(),
   target: text('target'),
   ip: text('ip'),
-  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  at: now(),
 }, (t) => [index('audit_at_idx').on(t.at.desc())]);

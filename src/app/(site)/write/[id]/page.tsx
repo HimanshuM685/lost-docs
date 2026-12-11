@@ -19,8 +19,6 @@ export default async function Write({ params }: { params: Promise<{ id: string }
     if (!a || !['draft', 'rejected'].includes(a.status)) notFound();
   }
   return (
-    <>
-      <ArticleEditor mode="author" action={saveSubmission} backHref="/account" author={u.name} topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt, heroUrl: a.heroUrl ?? null, status: a.status, reviewNote: a.reviewNote ?? null } : undefined} />
-    </>
+      <ArticleEditor mode="author" guest action={saveSubmission} backHref="/account" author={u.name} topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt, heroUrl: a.heroUrl ?? null, status: a.status, reviewNote: a.reviewNote ?? null } : undefined} />
   );
 }

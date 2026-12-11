@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { articles, comments, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
-import { articleInput, slugRe } from '@/lib/validate';
+import { slugRe } from '@/lib/slug';
+import { articleInput } from '@/lib/validate';
 
 export type FormState = { error?: string } | undefined;
 const refresh = () => revalidatePath('/', 'layout');
@@ -40,10 +41,13 @@ export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<Form
   const h = file instanceof File && file.size > 0
     ? await prepareHero(file, { userId: o.id, owner: true, prev: prev ? { url: prev.heroUrl, hash: prev.heroHash } : undefined })
     : {};
-  const publish = fd.get('status') === 'published';
+  // 'keep' (plain save / Ctrl+S) never changes an existing article's status; only Publish and Unpublish do.
+  const st = fd.get('status');
+  const publish = st === 'published' || (st === 'keep' && prev?.status === 'published');
+  const keepOther = st === 'keep' && prev && prev.status !== 'published';
   const values = {
     slug, title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...(h.hero ?? {}), heroAlt: p.data.heroAlt,
-    status: publish ? ('published' as const) : ('draft' as const), publishedAt: publish ? (prev?.publishedAt ?? new Date()) : null, updatedAt: new Date(),
+    ...(keepOther ? {} : { status: publish ? ('published' as const) : ('draft' as const), publishedAt: publish ? (prev?.publishedAt ?? new Date()) : null }), updatedAt: new Date(),
   };
   try {
     if (prev) await db.update(articles).set(values).where(eq(articles.id, prev.id));

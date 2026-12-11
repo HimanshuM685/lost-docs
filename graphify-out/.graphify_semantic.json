@@ -1,0 +1,587 @@
+{
+  "nodes": [
+    {
+      "id": "agents_agents_md",
+      "label": "AGENTS.md (Next.js Agent Instructions)",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/AGENTS.md",
+      "source_location": "L1-L17",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "agents_nextjs_agent_rules",
+      "label": "Next.js Agent Rules",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/AGENTS.md",
+      "source_location": "L1-L9",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Installed Next.js version has breaking API and convention changes relative to training data, so agents must read node_modules/next/dist/docs/ first; next dev re-adds this block via generate-agent-files.js, so committing it keeps the working tree clean."
+    },
+    {
+      "id": "agents_nextjs_agent_upgrade",
+      "label": "Next.js Experimental Agent Upgrade",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/AGENTS.md",
+      "source_location": "L11-L17",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_lost_docs",
+      "label": "Lost Docs",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L1-L22",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_neon_auth",
+      "label": "Neon Auth (Managed Better Auth)",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L3,L9",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_neon_postgres_drizzle",
+      "label": "Neon Postgres via Drizzle",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L3,L15",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_owner_access_model",
+      "label": "Owner Role & Hidden Owner Area",
+      "file_type": "rationale",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L6,L12",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Owner UI is exposed only at /$OWNER_PATH (returning 404 everywhere else including /admin and /dev) and every owner page and action re-checks the verified OWNER_EMAIL server-side."
+    },
+    {
+      "id": "readme_reader_capabilities",
+      "label": "Reader Capabilities",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L5",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "readme_isr_client_engagement",
+      "label": "ISR Caching with Client-Side Engagement",
+      "file_type": "rationale",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L16",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Public pages use 1-hour ISR while owner actions revalidate immediately, and engagement (likes/comments) loads client-side so article pages remain cached."
+    },
+    {
+      "id": "readme_typography_system",
+      "label": "Typography System",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L18-L19",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Open fonts Bricolage Grotesque, Hanken Grotesk, and JetBrains Mono stand in for TechCrunch's licensed Yellix and NB International Pro using shared CSS variables --font-display, --font-sans, and --font-code."
+    },
+    {
+      "id": "readme_design_system",
+      "label": "Design System & Colour-Block Covers",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L21-L22",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Uses ink #101615, white canvas, teal #007575, and highlighter #e8f26a (Most popular only) aligned with the main 007575.xyz site's styles.css; imageless stories render as colour-block covers."
+    },
+    {
+      "id": "readme_seed_articles",
+      "label": "Seeded Owner Articles",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_gasless_x402_payment_settles_article",
+      "label": "How a gasless x402 payment settles",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/gasless-x402-payment-settles.md",
+      "source_location": "L1-L27",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_gasless_x402_payment_settles_gasless_x402_settlement",
+      "label": "Gasless x402 Payment Settlement",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/gasless-x402-payment-settles.md",
+      "source_location": "L2-L4",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_google_cloud_console_infrastructure_article",
+      "label": "How Google Cloud manages infrastructure through its web interface",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/google-cloud-console-infrastructure.md",
+      "source_location": "L1-L27",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_google_cloud_console_infrastructure_gcp_console_mechanics",
+      "label": "Google Cloud Console Infrastructure Mechanics",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/google-cloud-console-infrastructure.md",
+      "source_location": "L2-L4",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_hello_lost_docs_article",
+      "label": "Hello, Lost Docs (placeholder)",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/hello-lost-docs.md",
+      "source_location": "L1-L31",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_hello_lost_docs_layout_placeholder",
+      "label": "Layout & Ad Marker Placeholder",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/hello-lost-docs.md",
+      "source_location": "L2-L6,L29-L31",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null,
+      "rationale": "Published placeholder article providing headings and body text so the contents list and mid-article ad marker can render during layout verification before launch."
+    },
+    {
+      "id": "scripts_seed_articles_many_prototypes_one_domain_article",
+      "label": "Running many prototypes on one domain",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/many-prototypes-one-domain.md",
+      "source_location": "L1-L27",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_many_prototypes_one_domain_multi_prototype_domain_routing",
+      "label": "Multi-Prototype Single-Domain Routing",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/many-prototypes-one-domain.md",
+      "source_location": "L2-L4",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_selling_an_api_without_api_keys_article",
+      "label": "Selling an API without API keys",
+      "file_type": "document",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/selling-an-api-without-api-keys.md",
+      "source_location": "L1-L27",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "scripts_seed_articles_selling_an_api_without_api_keys_http_402_per_request_billing",
+      "label": "HTTP 402 Per-Request API Billing",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/selling-an-api-without-api-keys.md",
+      "source_location": "L2-L4",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "public_favicon_svg_icon",
+      "label": "Lost Docs Favicon SVG",
+      "file_type": "image",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "public_favicon_brand_monogram_l",
+      "label": "Bold Serif Monogram 'L' Brand Mark",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    },
+    {
+      "id": "public_favicon_color_palette",
+      "label": "Teal (#007575) and Parchment (#f4f1ea) Icon Palette",
+      "file_type": "concept",
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "source_url": null,
+      "captured_at": null,
+      "author": null,
+      "contributor": null
+    }
+  ],
+  "edges": [
+    {
+      "source": "agents_agents_md",
+      "target": "agents_nextjs_agent_rules",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/AGENTS.md",
+      "source_location": "L1-L9",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md",
+      "target": "agents_nextjs_agent_upgrade",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/AGENTS.md",
+      "source_location": "L11-L17",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_neon_auth",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L3,L9",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_neon_postgres_drizzle",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L3,L15",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_owner_access_model",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L6,L12",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_reader_capabilities",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L5",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_isr_client_engagement",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_typography_system",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L18-L19",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_design_system",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L21-L22",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_lost_docs",
+      "target": "readme_seed_articles",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_owner_access_model",
+      "target": "readme_neon_auth",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L6,L12",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "readme_owner_access_model",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_isr_client_engagement",
+      "target": "readme_reader_capabilities",
+      "relation": "conceptually_related_to",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L16",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_gasless_x402_payment_settles_article",
+      "target": "scripts_seed_articles_gasless_x402_payment_settles_gasless_x402_settlement",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/gasless-x402-payment-settles.md",
+      "source_location": "L2-L4",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_google_cloud_console_infrastructure_article",
+      "target": "scripts_seed_articles_google_cloud_console_infrastructure_gcp_console_mechanics",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/google-cloud-console-infrastructure.md",
+      "source_location": "L2-L4",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_hello_lost_docs_article",
+      "target": "scripts_seed_articles_hello_lost_docs_layout_placeholder",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/hello-lost-docs.md",
+      "source_location": "L2-L6,L29-L31",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_many_prototypes_one_domain_article",
+      "target": "scripts_seed_articles_many_prototypes_one_domain_multi_prototype_domain_routing",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/many-prototypes-one-domain.md",
+      "source_location": "L2-L4",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_selling_an_api_without_api_keys_article",
+      "target": "scripts_seed_articles_selling_an_api_without_api_keys_http_402_per_request_billing",
+      "relation": "references",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/selling-an-api-without-api-keys.md",
+      "source_location": "L2-L4",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "scripts_seed_articles_gasless_x402_payment_settles_article",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "scripts_seed_articles_google_cloud_console_infrastructure_article",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "scripts_seed_articles_hello_lost_docs_article",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "scripts_seed_articles_many_prototypes_one_domain_article",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "readme_seed_articles",
+      "target": "scripts_seed_articles_selling_an_api_without_api_keys_article",
+      "relation": "references",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md",
+      "source_location": "L11,L13",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_hello_lost_docs_article",
+      "target": "readme_lost_docs",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/hello-lost-docs.md",
+      "source_location": "L2-L3",
+      "weight": 1.0
+    },
+    {
+      "source": "scripts_seed_articles_gasless_x402_payment_settles_gasless_x402_settlement",
+      "target": "scripts_seed_articles_selling_an_api_without_api_keys_http_402_per_request_billing",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/scripts/seed-articles/gasless-x402-payment-settles.md",
+      "source_location": "L2-L3",
+      "weight": 1.0
+    },
+    {
+      "source": "public_favicon_svg_icon",
+      "target": "public_favicon_brand_monogram_l",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "public_favicon_svg_icon",
+      "target": "public_favicon_color_palette",
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "weight": 1.0
+    },
+    {
+      "source": "public_favicon_brand_monogram_l",
+      "target": "public_favicon_color_palette",
+      "relation": "conceptually_related_to",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/public/favicon.svg",
+      "source_location": "L1",
+      "weight": 1.0
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "seed_articles_corpus",
+      "label": "Lost Docs Seed Articles Corpus",
+      "nodes": [
+        "readme_seed_articles",
+        "scripts_seed_articles_gasless_x402_payment_settles_article",
+        "scripts_seed_articles_google_cloud_console_infrastructure_article",
+        "scripts_seed_articles_hello_lost_docs_article",
+        "scripts_seed_articles_many_prototypes_one_domain_article",
+        "scripts_seed_articles_selling_an_api_without_api_keys_article"
+      ],
+      "relation": "form",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "source_file": "/Users/fusion/Code/GitRepos/lost-docs/README.md"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0
+}

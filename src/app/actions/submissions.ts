@@ -7,7 +7,8 @@ import { prepareHero, removeBlob } from '@/lib/images';
 import { renderMarkdown } from '@/lib/markdown';
 import { allow } from '@/lib/ratelimit';
 import { audit, userOrNull } from '@/lib/session';
-import { articleInput, slugify, suffix } from '@/lib/validate';
+import { slugify, suffix } from '@/lib/slug';
+import { articleInput } from '@/lib/validate';
 
 export type FormState = { error?: string } | undefined;
 
@@ -61,10 +62,20 @@ export async function deleteDraft(fd: FormData) {
   revalidatePath('/account');
 }
 
-/** Editor preview: the same sanitized pipeline readers get for guest posts. */
-export async function previewMarkdown(md: string, trusted = false): Promise<string> {
+/**
+ * Editor preview. Same pipeline as the public page: raw HTML is trusted only for the owner's own posts
+ * (new articles in the owner editor, or an existing row with isOwnerPost). Reader articles stay sanitized.
+ * Decided here from the database, never from a client flag.
+ */
+export async function previewMarkdown(md: string, ownerEditor = false, articleId?: number): Promise<{ html: string; limited?: boolean }> {
   const u = await userOrNull();
-  if (!u) return '';
-  if (!(await allow(u.id, 'preview', 120, 3600))) return '<p>Too many previews. Wait a bit.</p>';
-  return (await renderMarkdown(md.slice(0, 60_000), { trusted: trusted && u.isOwner, ads: false })).html;
+  if (!u) return { html: '' };
+  const owner = ownerEditor && u.isOwner;
+  if (!owner && !(await allow(u.id, 'preview', 120, 3600))) return { html: '', limited: true };
+  let trusted = owner;
+  if (owner && articleId) {
+    const [a] = await db.select({ own: articles.isOwnerPost }).from(articles).where(eq(articles.id, articleId));
+    trusted = !!a?.own;
+  }
+  return { html: (await renderMarkdown(md.slice(0, 60_000), { trusted, ads: false })).html };
 }

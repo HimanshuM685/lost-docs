@@ -1,14 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { previewMarkdown } from '@/app/actions/submissions';
-import { slugify } from '@/lib/validate';
+import { previewMarkdown, type FormState } from '@/app/actions/submissions';
+import { slugify } from '@/lib/slug';
 
 type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
-type FormState = { error?: string } | undefined;
 type Props = {
   a?: A; topics: { slug: string; name: string }[]; author: string;
-  mode: 'author' | 'owner'; action: (s: FormState, fd: FormData) => Promise<FormState>; backHref: string;
+  mode: 'author' | 'owner'; guest: boolean; action: (s: FormState, fd: FormData) => Promise<FormState>; backHref: string;
 };
 type View = 'write' | 'preview' | 'split';
 
@@ -27,7 +26,7 @@ const TOOLS: { label: string; title: string; wrap?: [string, string, string]; li
 ];
 
 /** One editor for readers' submissions (mode=author) and the owner's own posts (mode=owner). */
-export function ArticleEditor({ a, topics, author, mode, action: save, backHref }: Props) {
+export function ArticleEditor({ a, topics, author, mode, guest, action: save, backHref }: Props) {
   const owner = mode === 'owner';
   const [state, action, pending] = useActionState(save, undefined);
   const [slug, setSlug] = useState(a?.slug ?? '');
@@ -41,6 +40,7 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
   const [settings, setSettings] = useState(false);
   const [heroSrc, setHeroSrc] = useState<string | null>(a?.heroUrl ?? null);
   const [html, setHtml] = useState('');
+  const [limited, setLimited] = useState(false);
   const [dirty, setDirty] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
   const draftBtn = useRef<HTMLButtonElement>(null);
@@ -55,9 +55,9 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
   useEffect(() => {
     if (view === 'write') return;
     let live = true;
-    const t = setTimeout(() => { previewMarkdown(body, owner).then((h) => { if (live) setHtml(h); }).catch(() => {}); }, 400);
+    const t = setTimeout(() => { previewMarkdown(body, owner, a?.id).then((r) => { if (!live) return; setLimited(!!r.limited); if (!r.limited) setHtml(r.html); }).catch(() => {}); }, 600);
     return () => { live = false; clearTimeout(t); };
-  }, [view, body, owner]);
+  }, [view, body, owner, a?.id]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -66,7 +66,12 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
   useEffect(() => () => { if (blobUrl.current) URL.revokeObjectURL(blobUrl.current); }, []);
-  useEffect(() => { if (state?.error) setDirty(true); }, [state]);
+  useEffect(() => {
+    if (!state?.error) return;
+    setDirty(true);
+    // React clears the (uncontrolled) file input after a failed action; drop the stale local preview too.
+    if (blobUrl.current) { URL.revokeObjectURL(blobUrl.current); blobUrl.current = null; setHeroSrc(a?.heroUrl ?? null); }
+  }, [state, a?.heroUrl]);
 
   // Grow the textarea with its content.
   useEffect(() => {
@@ -117,15 +122,23 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
   const onTitle = (v: string) => { setTitle(v); setDirty(true); if (owner && !slugTouched) setSlug(slugify(v)); };
   const published = a?.status === 'published';
   const field = owner ? 'status' : 'intent';
+  // Required/pattern errors on hidden controls (closed Settings, inactive tab) would block submit silently: reveal them.
+  const onInvalid = (e: React.FormEvent) => {
+    const el = e.target as HTMLInputElement;
+    if (el.closest('.editor-settings')) setSettings(true);
+    else if (view === 'preview') setView('write');
+    else return;
+    requestAnimationFrame(() => { el.focus(); el.reportValidity(); });
+  };
 
   const preview = (
     <div className="editor-preview">
-      <p className="editor-banner">Public preview. This is how readers will see it once approved.</p>
+      <p className="editor-banner">{limited ? 'Preview paused: too many requests. Showing the last render.' : owner ? 'Public preview. This is how readers will see it.' : 'Public preview. This is how readers will see it once approved.'}</p>
       <header className="article-head">
         <span className="tag">{topicName}</span>
         <h1>{title || 'Untitled'}</h1>
         {summary && <p className="summary">{summary}</p>}
-        <div className="byline"><span className="avatar" aria-hidden="true">{author[0]}</span><span><b>{author}</b>{owner ? '' : ' (guest author)'}<br />{mins} min read</span></div>
+        <div className="byline"><span className="avatar" aria-hidden="true">{author[0]}</span><span><b>{author}</b>{guest ? ' (guest author)' : ''}<br />{mins} min read</span></div>
       </header>
       {heroSrc && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={heroSrc} alt={alt} /></figure>}
       <article className="prose">{body.trim() ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <p className="meta">Nothing to preview yet.</p>}</article>
@@ -133,11 +146,11 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
   );
 
   return (
-    <form ref={form} className="editor" action={action} onKeyDown={onFormKey} onSubmit={() => setDirty(false)}>
+    <form ref={form} className="editor" action={action} onKeyDown={onFormKey} onSubmit={() => setDirty(false)} onInvalidCapture={onInvalid}>
       {a && <input type="hidden" name="id" value={a.id} />}
       <div className="editor-bar">
-        <Link href={backHref} className="editor-back">← Back</Link>
-        <span className="editor-status">{published ? 'Published' : a?.status === 'rejected' ? 'Changes requested' : 'Draft'}{dirty ? ' · unsaved' : ''}</span>
+        <Link href={backHref} className="editor-back" onClick={(e) => { if (dirty && !window.confirm('Discard unsaved changes?')) e.preventDefault(); }}>← Back</Link>
+        <span className="editor-status">{published ? 'Published' : a?.status === 'pending' ? 'Pending review' : a?.status === 'rejected' ? 'Changes requested' : 'Draft'}{dirty ? ' · unsaved' : ''}</span>
         <div className="editor-tabs" role="tablist" aria-label="Editor view">
           {(['write', 'preview', 'split'] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} className={v === 'split' ? 'wide-only' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>
@@ -145,7 +158,7 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
         </div>
         <div className="editor-actions">
           <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings((o) => !o)}>Settings</button>
-          <button ref={draftBtn} className="btn" name={field} value="draft" disabled={pending}>{pending ? 'Saving…' : 'Save draft'}</button>
+          <button ref={draftBtn} className="btn" name={field} value={owner ? 'keep' : 'draft'} disabled={pending}>{pending ? 'Saving…' : owner ? 'Save' : 'Save draft'}</button>
           <button className="btn primary" name={field} value={owner ? 'published' : 'submit'} disabled={pending}>{owner ? (published ? 'Update' : 'Publish') : 'Submit for review'}</button>
         </div>
       </div>
@@ -178,6 +191,7 @@ export function ArticleEditor({ a, topics, author, mode, action: save, backHref 
           </label>
           {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
           <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
+          {owner && published && <button className="btn" name="status" value="draft" disabled={pending}>Unpublish (back to draft)</button>}
           {!owner && <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>}
         </aside>
       </div>

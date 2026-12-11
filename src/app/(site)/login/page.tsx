@@ -3,6 +3,7 @@ import { GoogleButton } from '@/components/auth-link';
 import { getUser } from '@/lib/session';
 
 export const metadata = { title: 'Sign in', robots: { index: false } };
+export const dynamic = 'force-dynamic';
 
 export default async function Login() {
   if (await getUser()) redirect('/account');

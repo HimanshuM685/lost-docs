@@ -1,16 +1,15 @@
 import Link from 'next/link';
-import { getTopics } from '@/lib/articles';
+import { TOPICS } from '@/lib/topics';
 import { SITE } from '@/lib/site';
 import { AuthLink } from './auth-link';
 
-export async function Masthead() {
-  const topics = await getTopics();
+export function Masthead() {
   return (
     <header className="masthead">
       <div className="page">
         <Link className="brand" href="/">{SITE.name}</Link>
         <nav aria-label="Topics">
-          {topics.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
+          {TOPICS.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
           <Link href="/search">Search</Link>
           <AuthLink />
           <a href={SITE.parent}>007575.xyz ↗</a>

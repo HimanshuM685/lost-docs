@@ -3,8 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import matter from 'gray-matter';
 import { db, articles, topics } from '../src/db/client';
 
-const names = ['Cloud', 'DevOps', 'Web3', 'Agents'];
-await db.insert(topics).values(names.map((name, sort) => ({ slug: name.toLowerCase(), name, sort }))).onConflictDoNothing();
+import { TOPICS } from '../src/lib/topics';
+await db.insert(topics).values(TOPICS.map((t) => ({ ...t }))).onConflictDoNothing();
 
 // Owner id is only known after first Google sign-in; imported articles use a placeholder and are claimed by is_owner_post.
 const owner = process.env.OWNER_USER_ID ?? 'owner-pending';

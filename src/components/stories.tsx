@@ -18,8 +18,8 @@ export function Thumb({ a, priority = false }: { a: Card; priority?: boolean }) 
   return <div className="thumb tile" aria-hidden="true" data-topic={a.topicSlug}><span>{topicName(a.topicSlug)[0]}</span></div>;
 }
 
-export function Story({ a, size }: { a: Card; size: 'lead' | 'secondary' | 'topic' }) {
-  const H = size === 'lead' ? 'h1' : 'h3';
+export function Story({ a, size, heading }: { a: Card; size: 'lead' | 'secondary' | 'topic'; heading?: 'h1' | 'h2' | 'h3' }) {
+  const H = heading ?? (size === 'lead' ? 'h1' : 'h3');
   return (
     <article className={`story story-${size}`}>
       <Link href={`/articles/${a.slug}`} className="story-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} priority={size === 'lead'} /></Link>

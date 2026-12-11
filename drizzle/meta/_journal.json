@@ -15,6 +15,13 @@
       "when": 1796975998232,
       "tag": "0001_fine_edwin_jarvis",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796978801964,
+      "tag": "0002_seed_topics",
+      "breakpoints": true
     }
   ]
 }

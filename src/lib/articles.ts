@@ -1,6 +1,7 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import readingTime from 'reading-time';
-import { articles, db, profiles, topics } from '@/db/client';
+import { articles, db, profiles } from '@/db/client';
+import { TOPICS } from './topics';
 
 export type Article = typeof articles.$inferSelect;
 const live = eq(articles.status, 'published');
@@ -11,9 +12,14 @@ const cols = {
 };
 export type Card = Awaited<ReturnType<typeof getPublished>>[number];
 
-export const getTopics = () => db.select().from(topics).orderBy(topics.sort);
+export const getTopics = async () => [...TOPICS];
 export const getPublished = (limit = 100) => db.select(cols).from(articles).where(live).orderBy(desc(articles.publishedAt)).limit(limit);
-export const byTopic = (slug: string) => db.select(cols).from(articles).where(and(live, eq(articles.topicSlug, slug))).orderBy(desc(articles.publishedAt));
+export async function topicCount(slug: string) {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(articles).where(and(live, eq(articles.topicSlug, slug)));
+  return r.n;
+}
+export const byTopic = (slug: string, limit: number, offset: number) =>
+  db.select(cols).from(articles).where(and(live, eq(articles.topicSlug, slug))).orderBy(desc(articles.publishedAt)).limit(limit).offset(offset);
 export const getBySlug = async (slug: string) => (await db.select().from(articles).where(and(live, eq(articles.slug, slug))).limit(1))[0];
 
 export async function related(a: { id: number; topicSlug: string }) {

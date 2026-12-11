@@ -53,6 +53,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {note && <p className="err" role="alert">{note}</p>}
       {owner.state === 'misconfigured' && <p className="err">Owner access: {owner.reason}</p>}
 
+      <nav className="profile-actions" aria-label="Profile sections">
+        <a href="#name">Settings</a><a href="#submissions">Submissions</a><a href="#saved">Bookmarks</a><a href="#comments">Comments</a>
+      </nav>
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
       <section aria-labelledby="name-h" id="name"><div className="masthead-h"><h2 id="name-h">Display name</h2></div><NameForm current={name} /></section>
@@ -74,7 +77,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         ))}
       </section>
 
-      <section aria-labelledby="saved-h" id="saved"><div className="masthead-h"><h2 id="saved-h">Saved articles</h2></div>
+      <section aria-labelledby="saved-h" id="saved"><div className="masthead-h"><h2 id="saved-h">Bookmarks</h2></div>
         {saved.length === 0 && <p className="meta">Nothing saved yet. Use Save on any article.</p>}
         {saved.map((s) => <div className="row" key={s.slug}><h3>{s.status === 'published' ? <Link href={`/articles/${s.slug}`}>{s.title}</Link> : s.title}</h3></div>)}
       </section>

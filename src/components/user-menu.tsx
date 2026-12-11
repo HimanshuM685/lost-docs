@@ -57,7 +57,8 @@ export function UserMenu() {
         <div className="menu" role="menu" aria-label="Account">
           <div className="menu-head"><b>{name}</b><span>{me?.email ?? sessionUser.email}</span></div>
           <Link role="menuitem" href="/account" onClick={close}>Profile</Link>
-          <Link role="menuitem" href="/account#saved" onClick={close}>Saved articles</Link>
+          <Link role="menuitem" href="/account#name" onClick={close}>Account settings</Link>
+          <Link role="menuitem" href="/account#saved" onClick={close}>Bookmarks</Link>
           <Link role="menuitem" href="/account#comments" onClick={close}>Your comments</Link>
           <Link role="menuitem" href="/write" onClick={close}>Write an article</Link>
           <button role="menuitem" type="button" onClick={() => authClient.signOut().then(() => { window.location.href = '/'; })}>Sign out</button>

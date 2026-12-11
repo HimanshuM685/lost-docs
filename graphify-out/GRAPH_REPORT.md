@@ -9,28 +9,28 @@
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- Community 0
-- Community 1
-- Community 2
-- Community 3
-- Community 4
-- Community 5
-- Community 6
-- Community 7
-- Community 8
-- Community 9
-- Community 10
-- Community 11
-- Community 12
-- Community 13
-- Community 14
-- Community 15
-- Community 16
-- Community 17
-- Community 18
-- Community 19
-- Community 20
-- Community 21
+- Submissions, Owner Actions & Seeding
+- Homepage, Topics & Story River
+- Reader Engagement & Comments
+- Account, Login & Profile
+- Root Layout, RSS & Static Pages
+- Site Chrome, Layout & Ads
+- Article Pages, Search & OG
+- Hero Image Processing & Rate Limits
+- Dev Dependencies & Drizzle Config
+- README & Seeded Editorial Docs
+- TypeScript Compiler Config
+- Core Runtime Dependencies
+- Markdown Rendering Pipeline
+- Neon Auth & Route Proxy
+- NPM Scripts
+- Next.js Agent Rules
+- Next.js Security & CSP Config
+- Favicon Brand Identity
+- Vercel Deployment Config
+- Reading Time Dependency
+- Rehype Stringify Dependency
+- Remark Rehype Dependency
 
 ## God Nodes (most connected - your core abstractions)
 1. `next` - 35 edges
@@ -64,71 +64,71 @@
 
 ## Communities (22 total, 5 thin omitted)
 
-### Community 0 - "Community 0"
+### Community 0 - "Submissions, Owner Actions & Seeding"
 Cohesion: 0.08
 Nodes (54): drizzle-orm, next, deleteDraft(), FormState, previewMarkdown(), saveSubmission(), dynamic, GET() (+46 more)
 
-### Community 1 - "Community 1"
+### Community 1 - "Homepage, Topics & Story River"
 Cohesion: 0.09
 Nodes (36): Home(), revalidate, generateMetadata(), Props, TopicPage(), byline(), Popular(), PromiseStrip() (+28 more)
 
-### Community 2 - "Community 2"
+### Community 2 - "Reader Engagement & Comments"
 Cohesion: 0.12
 Nodes (32): addComment(), deleteOwnComment(), Engagement, guard(), loadEngagement(), ownerEmail(), published(), react() (+24 more)
 
-### Community 3 - "Community 3"
+### Community 3 - "Account, Login & Profile"
 Cohesion: 0.10
 Nodes (26): clearDisplayName(), deleteMyComment(), ProfileState, saveDisplayName(), NameForm(), Account(), dynamic, metadata (+18 more)
 
-### Community 4 - "Community 4"
+### Community 4 - "Root Layout, RSS & Static Pages"
 Cohesion: 0.08
 Nodes (17): code, display, metadata, sans, esc(), GET(), revalidate, metadata (+9 more)
 
-### Community 5 - "Community 5"
+### Community 5 - "Site Chrome, Layout & Ads"
 Cohesion: 0.14
 Nodes (22): react@^19.3.1, react, NotFound(), SiteLayout(), AdInit(), CompactFooter(), Footer(), Masthead() (+14 more)
 
-### Community 6 - "Community 6"
+### Community 6 - "Article Pages, Search & OG"
 Cohesion: 0.15
 Nodes (21): GET(), revalidate, ArticlePage(), generateMetadata(), P, revalidate, metadata, Search() (+13 more)
 
-### Community 7 - "Community 7"
+### Community 7 - "Hero Image Processing & Rate Limits"
 Cohesion: 0.12
 Nodes (16): sharp, rateEvents, ALLOWED, encodeHero(), isOurBlob(), GLOBAL_PER_DAY, HeroFields, MAX_INPUT (+8 more)
 
-### Community 8 - "Community 8"
+### Community 8 - "Dev Dependencies & Drizzle Config"
 Cohesion: 0.13
 Nodes (20): devDependencies, drizzle-kit@^0.31.11, gray-matter@^4.0.3, tsx@^4.23.15, @types/hast@^3.0.5, @types/node@^26.6.12, @types/react@^19.3.3, @types/react-dom@^19.3.0 (+12 more)
 
-### Community 9 - "Community 9"
+### Community 9 - "README & Seeded Editorial Docs"
 Cohesion: 0.13
 Nodes (17): Design System & Colour-Block Covers, Lost Docs, Neon Auth (Managed Better Auth), Neon Postgres via Drizzle, Reader Capabilities, Seeded Owner Articles, Typography System, How a gasless x402 payment settles (+9 more)
 
-### Community 10 - "Community 10"
+### Community 10 - "TypeScript Compiler Config"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 11 - "Community 11"
+### Community 11 - "Core Runtime Dependencies"
 Cohesion: 0.11
 Nodes (18): dependencies, drizzle-orm@^0.45.4, @neondatabase/serverless@^1.2.2, next@^16.5.1, react-dom@^19.3.1, remark-parse@^11.0.0, sharp@^0.35.6, unified@^11.0.5 (+10 more)
 
-### Community 12 - "Community 12"
+### Community 12 - "Markdown Rendering Pipeline"
 Cohesion: 0.16
 Nodes (13): rehype-sanitize@^6.0.0, rehype-slug@^6.0.0, remark-gfm@^4.0.1, @shikijs/rehype@^4.6.1, rehype-sanitize, rehype-slug, remark-gfm, @shikijs/rehype (+5 more)
 
-### Community 13 - "Community 13"
+### Community 13 - "Neon Auth & Route Proxy"
 Cohesion: 0.16
 Nodes (12): @neon/auth@^0.8.2, @neon/auth, DELETE, GET, PATCH, POST, PUT, auth (+4 more)
 
-### Community 14 - "Community 14"
+### Community 14 - "NPM Scripts"
 Cohesion: 0.25
 Nodes (8): scripts, build, db:generate, db:migrate, db:seed, dev, start, test
 
-### Community 15 - "Community 15"
+### Community 15 - "Next.js Agent Rules"
 Cohesion: 0.67
 Nodes (3): AGENTS.md (Next.js Agent Instructions), Next.js Agent Rules, Next.js Experimental Agent Upgrade
 
-### Community 17 - "Community 17"
+### Community 17 - "Favicon Brand Identity"
 Cohesion: 1.00
 Nodes (3): Bold Serif Monogram 'L' Brand Mark, Teal (#007575) and Parchment (#f4f1ea) Icon Palette, Lost Docs Favicon SVG
 
@@ -140,17 +140,17 @@ Nodes (3): Bold Serif Monogram 'L' Brand Mark, Teal (#007575) and Parchment (#f4
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `Community 0` to `Community 1`, `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 8`, `Community 11`, `Community 13`, `Community 16`?**
+- **Why does `next` connect `Submissions, Owner Actions & Seeding` to `Homepage, Topics & Story River`, `Reader Engagement & Comments`, `Account, Login & Profile`, `Root Layout, RSS & Static Pages`, `Site Chrome, Layout & Ads`, `Article Pages, Search & OG`, `Dev Dependencies & Drizzle Config`, `Core Runtime Dependencies`, `Neon Auth & Route Proxy`, `Next.js Security & CSP Config`?**
   _High betweenness centrality (0.250) - this node is a cross-community bridge._
 - **What connects `Next.js Agent Rules`, `Next.js Experimental Agent Upgrade`, `Neon Postgres via Drizzle` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Community 0` be split into smaller, more focused modules?**
+- **Should `Submissions, Owner Actions & Seeding` be split into smaller, more focused modules?**
   _Cohesion score 0.08293224731580896 - nodes in this community are weakly interconnected._
-- **Why does `drizzle-orm` connect `Community 0` to `Community 2`, `Community 3`, `Community 6`, `Community 7`, `Community 8`, `Community 11`?**
+- **Why does `drizzle-orm` connect `Submissions, Owner Actions & Seeding` to `Reader Engagement & Comments`, `Account, Login & Profile`, `Article Pages, Search & OG`, `Hero Image Processing & Rate Limits`, `Dev Dependencies & Drizzle Config`, `Core Runtime Dependencies`?**
   _High betweenness centrality (0.064) - this node is a cross-community bridge._
-- **Should `Community 1` be split into smaller, more focused modules?**
+- **Should `Homepage, Topics & Story River` be split into smaller, more focused modules?**
   _Cohesion score 0.09071117561683599 - nodes in this community are weakly interconnected._
-- **Why does `SITE` connect `Community 4` to `Community 0`, `Community 1`, `Community 3`, `Community 5`, `Community 6`?**
+- **Why does `SITE` connect `Root Layout, RSS & Static Pages` to `Submissions, Owner Actions & Seeding`, `Homepage, Topics & Story River`, `Account, Login & Profile`, `Site Chrome, Layout & Ads`, `Article Pages, Search & OG`?**
   _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Should `Community 2` be split into smaller, more focused modules?**
+- **Should `Reader Engagement & Comments` be split into smaller, more focused modules?**
   _Cohesion score 0.12012012012012012 - nodes in this community are weakly interconnected._

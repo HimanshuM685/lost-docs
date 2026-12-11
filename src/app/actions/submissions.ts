@@ -1,12 +1,12 @@
 'use server';
-import { put } from '@vercel/blob';
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { articles, db, topics } from '@/db/client';
+import { removeBlob, storeHero } from '@/lib/images';
 import { allow } from '@/lib/ratelimit';
 import { audit, userOrNull } from '@/lib/session';
-import { articleInput, IMG_TYPES, MAX_IMG, slugify, suffix } from '@/lib/validate';
+import { articleInput, slugify, suffix } from '@/lib/validate';
 
 export type FormState = { error?: string } | undefined;
 
@@ -28,15 +28,16 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   if (id && !prev) return { error: 'Not found.' };
   if (prev && !['draft', 'rejected'].includes(prev.status)) return { error: 'This article can no longer be edited.' };
 
-  let heroUrl = prev?.heroUrl ?? null;
+  let hero = { heroUrl: prev?.heroUrl ?? null, heroBytes: prev?.heroBytes ?? 0, heroHash: prev?.heroHash ?? null };
   const file = fd.get('hero');
   if (file instanceof File && file.size > 0) {
-    if (!IMG_TYPES.includes(file.type) || file.size > MAX_IMG) return { error: 'Hero must be a PNG, JPEG, WebP or GIF under 4 MB.' };
-    heroUrl = (await put(`hero/${suffix()}${suffix()}`, file, { access: 'public', addRandomSuffix: true, contentType: file.type })).url;
+    const r = await storeHero(file, { userId: u.id, prev: prev ? { url: prev.heroUrl, hash: prev.heroHash } : undefined });
+    if ('error' in r) return { error: r.error };
+    if ('url' in r) hero = { heroUrl: r.url, heroBytes: r.bytes, heroHash: r.hash };
   }
 
   const values = {
-    title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, heroUrl, heroAlt: p.data.heroAlt,
+    title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...hero, heroAlt: p.data.heroAlt,
     status: submit ? ('pending' as const) : ('draft' as const), submittedAt: submit ? new Date() : null, reviewNote: null, updatedAt: new Date(),
   };
   if (prev) await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id)));
@@ -50,6 +51,7 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
 export async function deleteDraft(fd: FormData) {
   const u = await userOrNull();
   if (!u) redirect('/login');
-  await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'rejected'])));
+  const gone = await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'rejected']))).returning({ url: articles.heroUrl });
+  for (const g of gone) await removeBlob(g.url);
   revalidatePath('/account');
 }

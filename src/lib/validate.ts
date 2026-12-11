@@ -12,6 +12,3 @@ export const commentInput = z.string().trim().min(1).max(2000);
 
 export const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'article';
 export const suffix = () => Math.random().toString(36).slice(2, 7);
-
-export const IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-export const MAX_IMG = 4_000_000;

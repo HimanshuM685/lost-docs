@@ -1,11 +1,11 @@
 'use server';
-import { put } from '@vercel/blob';
 import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { articles, comments, db, topics } from '@/db/client';
+import { removeBlob, storeHero } from '@/lib/images';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
-import { articleInput, IMG_TYPES, MAX_IMG, slugRe } from '@/lib/validate';
+import { articleInput, slugRe } from '@/lib/validate';
 
 export type FormState = { error?: string } | undefined;
 const refresh = () => revalidatePath('/', 'layout');
@@ -35,16 +35,17 @@ export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<Form
   if (!p.success || !slugRe.test(slug)) return { error: 'Title, summary and a slug like "my-article" are required.' };
   if (!(await db.select().from(topics).where(eq(topics.slug, p.data.topic))).length) return { error: 'Pick a topic.' };
 
-  let heroUrl = String(fd.get('heroUrl') ?? '') || null;
+  const prev = id ? (await db.select().from(articles).where(eq(articles.id, id)))[0] : undefined;
+  let hero = { heroUrl: prev?.heroUrl ?? null, heroBytes: prev?.heroBytes ?? 0, heroHash: prev?.heroHash ?? null };
   const file = fd.get('hero');
   if (file instanceof File && file.size > 0) {
-    if (!IMG_TYPES.includes(file.type) || file.size > MAX_IMG) return { error: 'Hero must be an image under 4 MB.' };
-    heroUrl = (await put(`hero/${slug}`, file, { access: 'public', addRandomSuffix: true, contentType: file.type })).url;
+    const r = await storeHero(file, { userId: o.id, prev: prev ? { url: prev.heroUrl, hash: prev.heroHash } : undefined });
+    if ('error' in r) return { error: r.error };
+    if ('url' in r) hero = { heroUrl: r.url, heroBytes: r.bytes, heroHash: r.hash };
   }
   const publish = fd.get('status') === 'published';
-  const prev = id ? (await db.select().from(articles).where(eq(articles.id, id)))[0] : undefined;
   const values = {
-    slug, title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, heroUrl, heroAlt: p.data.heroAlt,
+    slug, title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...hero, heroAlt: p.data.heroAlt,
     status: publish ? ('published' as const) : ('draft' as const), publishedAt: publish ? (prev?.publishedAt ?? new Date()) : null, updatedAt: new Date(),
   };
   try {
@@ -57,8 +58,8 @@ export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<Form
 
 export async function deleteArticle(fd: FormData) {
   const o = await requireOwner();
-  const [a] = await db.delete(articles).where(eq(articles.id, Number(fd.get('id')))).returning({ slug: articles.slug });
-  if (a) await audit('article_delete', a.slug, o.id);
+  const [a] = await db.delete(articles).where(eq(articles.id, Number(fd.get('id')))).returning({ slug: articles.slug, url: articles.heroUrl });
+  if (a) { await removeBlob(a.url); await audit('article_delete', a.slug, o.id); }
   refresh(); redirect(`${ownerBase()}/articles`);
 }
 

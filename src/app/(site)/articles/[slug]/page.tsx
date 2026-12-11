@@ -37,7 +37,7 @@ export default async function ArticlePage({ params }: P) {
         <p className="summary">{a.summary}</p>
         <span className="meta">{guest ?? SITE.author.name}{guest ? ' (guest author)' : ''} · {fmtDate(a.publishedAt)} · {minutes(a.bodyMd)} min read</span>
       </header>
-      {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} /></figure>}
+      {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={1600} height={900} decoding="async" fetchPriority="high" /></figure>}
       <div className="layout">
         <article className="prose">
           {toc.length > 0 && <details className="toc-mobile"><summary>Contents</summary><ol>{toc}</ol></details>}

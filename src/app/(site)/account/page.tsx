@@ -3,6 +3,7 @@ import { desc, eq } from 'drizzle-orm';
 import { SignOutButton } from '@/components/auth-link';
 import { articles, bookmarks, db } from '@/db/client';
 import { NOTES } from '@/lib/notes';
+import { ownerStatus } from '@/lib/roles';
 import { requireUser } from '@/lib/session';
 import { deleteDraft } from '../../actions/submissions';
 
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 export default async function Account({ searchParams }: { searchParams: Promise<{ note?: string }> }) {
   const u = await requireUser();
   const note = NOTES[(await searchParams).note ?? ''];
+  const owner = ownerStatus(u);
   const saved = await db.select({ slug: articles.slug, title: articles.title, status: articles.status })
     .from(bookmarks).innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt));
   const mine = await db.select().from(articles).where(eq(articles.authorId, u.id)).orderBy(desc(articles.updatedAt));
@@ -19,6 +21,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <>
       <h1 className="page-title">Your account</h1>
       {note && <p className="err">{note}</p>}
+      {owner.state === 'owner' && <p><Link className="btn primary" href={owner.path}>Open editor dashboard</Link></p>}
+      {owner.state === 'misconfigured' && <p className="err">Owner access: {owner.reason}</p>}
       <p className="meta">{u.name} · {u.email}</p>
       <div className="engage" style={{ border: 0, padding: 0 }}><SignOutButton /> <Link className="btn primary" href="/write">Write an article</Link></div>
       <div className="section-title">Your submissions</div>

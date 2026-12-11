@@ -1,15 +1,22 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { auth } from '@/lib/auth-server';
 
 const INTERNAL = '/owner-zone';
 const BLOCKED = ['/admin', '/dev', INTERNAL, '/_o'];
+const VERIFIER = 'neon_auth_session_verifier';
+
+// Completes Google sign-in: swaps the one-time verifier in the return URL for a session cookie, then redirects to the clean URL.
+// Without this the user lands on /account with no session and is bounced back to /login.
+const finishOAuth = auth.middleware({ loginUrl: '/login', publicRoutes: ['/'] });
 
 /**
  * Owner area is served only under /<OWNER_PATH>. It is rewritten to an internal route;
  * the well-known paths and the internal path itself always 404. This is obscurity only:
  * every owner page and action still calls requireOwner().
  */
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (req.nextUrl.searchParams.has(VERIFIER)) return finishOAuth(req);
   const secret = process.env.OWNER_PATH;
   const hit = (p: string) => pathname === p || pathname.startsWith(p + '/');
 

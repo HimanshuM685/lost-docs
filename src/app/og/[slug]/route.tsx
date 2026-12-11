@@ -14,7 +14,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '100%', height: '100%', background: '#007575', color: '#F4F1EA', padding: 64 }}>
         <div style={{ fontSize: 28 }}>{kicker}</div>
         <div style={{ fontSize: 68, fontWeight: 900, lineHeight: 1.1 }}>{title}</div>
-        <div style={{ fontSize: 28 }}>{SITE.name} · articles.007575.xyz</div>
+        <div style={{ fontSize: 28 }}>{`${SITE.name} · ${new URL(SITE.url).host}`}</div>
       </div>
     ),
     { width: 1200, height: 630 },

@@ -5,7 +5,7 @@ export default function Privacy() {
     <>
       <h1 className="page-title">Privacy policy</h1>
       <div className="prose" style={{ maxWidth: 700, marginTop: 16 }}>
-        <p>Last updated: 11 December 2026. This policy covers articles.007575.xyz (Lost Docs).</p>
+        <p>Last updated: 11 December 2026. This policy covers {new URL(SITE.url).host} (Lost Docs).</p>
         <h2>What we collect</h2>
         <p>Lost Docs has no public accounts and no comment forms. We do not collect personal data from readers directly. If you email us, we keep the message to reply to it. Search queries are used to return results and are not stored.</p>
         <h2>Advertising</h2>

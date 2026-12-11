@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { eq, sql } from 'drizzle-orm';
-import { articles, commentReports, db } from '@/db/client';
+import { adminStats } from '@/lib/admin-stats';
 import { AdminNav } from '@/components/admin-nav';
 import { ownerBase, requireOwner } from '@/lib/session';
 
@@ -10,10 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function OwnerLayout({ children }: { children: React.ReactNode }) {
   const o = await requireOwner();
   const b = ownerBase();
-  const [[pending], [reported]] = await Promise.all([
-    db.select({ n: sql<number>`count(*)::int` }).from(articles).where(eq(articles.status, 'pending')),
-    db.select({ n: sql<number>`count(distinct ${commentReports.commentId})::int` }).from(commentReports),
-  ]);
+  const stats = await adminStats();
   return (
     <div className="adm">
       <aside className="adm-side">
@@ -21,9 +17,9 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
         <div className="adm-brand-sub">Editor dashboard</div>
         <AdminNav base={b} items={[
           { href: b, label: 'Overview' },
-          { href: `${b}/queue`, label: 'Review queue', count: pending.n, hot: true },
+          { href: `${b}/queue`, label: 'Review queue', count: stats.pending, hot: true },
           { href: `${b}/articles`, label: 'Articles' },
-          { href: `${b}/comments`, label: 'Comments', count: reported.n },
+          { href: `${b}/comments`, label: 'Comments', count: stats.reported },
           { href: `${b}/logs`, label: 'Activity log' },
         ]} />
         <div className="adm-side-foot">

@@ -2,10 +2,11 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { articles, comments, db, topics } from '@/db/client';
+import { articles, commentReports, comments, db, topics } from '@/db/client';
 import { classifyAndStore } from '@/lib/classify';
 import { allow } from '@/lib/ratelimit';
-import { canTransition, asCommentOp, positiveInt } from '@/lib/review';
+import { versionIs } from '@/lib/article-version';
+import { asCommentOp, backQuery, canTransition, positiveInt, statusesFor } from '@/lib/review';
 import { getTopic } from '@/lib/topics';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
@@ -15,21 +16,32 @@ import { articleInput } from '@/lib/validate';
 export type FormState = { error?: string } | undefined;
 const refresh = () => revalidatePath('/', 'layout');
 
-const queue = (q = '') => redirect(`${ownerBase()}/queue${q}`);
+/** Back to the queue, keeping the owner's filters (`back` is sanitised by backQuery) plus any extra params. */
+function toQueue(back: unknown, extra: Record<string, string> = {}): never {
+  const u = new URLSearchParams(backQuery(back));
+  for (const [k, v] of Object.entries(extra)) u.set(k, v);
+  return redirect(`${ownerBase()}/queue${u.size ? `?${u}` : ''}`);
+}
 
-/** Moves one pending article. The status check sits in the WHERE clause, so a stale tab or forged POST changes nothing. */
+/** Moves one pending article. Status and version sit in the WHERE clause, so a stale tab, a forged POST or an author edit made after the owner opened it changes nothing. */
 async function decide(o: { id: string }, fd: FormData, d: 'approve' | 'rewrite' | 'reject') {
   const id = positiveInt(fd.get('id'));
+  const v = String(fd.get('v') ?? '');
+  const back = fd.get('back');
   const note = String(fd.get('note') ?? '').trim().slice(0, 1000);
-  if (!id) return queue('?done=invalid');
+  if (!id || !v) return toQueue(back, { done: 'invalid' });
   const set = d === 'approve'
     ? { status: 'published' as const, publishedAt: new Date(), reviewNote: null, updatedAt: new Date() }
     : { status: 'rejected' as const, reviewNote: note || (d === 'rewrite' ? 'Please revise this against the writing guidelines and resubmit.' : 'Not a fit right now.'), updatedAt: new Date() };
-  const [a] = await db.update(articles).set(set).where(and(eq(articles.id, id), eq(articles.status, 'pending'))).returning({ slug: articles.slug });
-  if (!a) return queue('?done=stale');
+  const [a] = await db.update(articles).set(set).where(and(eq(articles.id, id), inArray(articles.status, statusesFor(d)), versionIs(v))).returning({ slug: articles.slug });
+  if (!a) {
+    // Distinguish "someone decided already" from "the author changed it while you read it".
+    const [now] = await db.select({ status: articles.status }).from(articles).where(eq(articles.id, id));
+    return toQueue(back, now?.status === 'pending' ? { id: String(id), done: 'changed' } : { done: 'stale' });
+  }
   await audit(d === 'rewrite' ? 'rewrite_requested' : d, a.slug, o.id);
   refresh();
-  queue(`?done=${d}`);
+  toQueue(back, { done: d });
 }
 export async function approve(fd: FormData) { const o = await requireOwner(); return decide(o, fd, 'approve'); }
 export async function reject(fd: FormData) { const o = await requireOwner(); return decide(o, fd, 'reject'); }
@@ -40,8 +52,9 @@ export async function setTopic(fd: FormData) {
   const id = positiveInt(fd.get('id'));
   const topic = String(fd.get('topic'));
   if (!id || !getTopic(topic)) return;
-  const [a] = await db.update(articles).set({ topicSlug: topic, updatedAt: new Date() })
-    .where(and(eq(articles.id, id), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ slug: articles.slug });
+  // updatedAt is left alone on purpose: it is the review version, and a topic change must not invalidate the open review page.
+  const [a] = await db.update(articles).set({ topicSlug: topic })
+    .where(and(eq(articles.id, id), inArray(articles.status, statusesFor('set_topic')))).returning({ slug: articles.slug });
   if (a) await audit('topic_set', `${a.slug}:${topic}`, o.id);
   refresh();
 }
@@ -50,14 +63,15 @@ export async function setTopic(fd: FormData) {
 export async function runAiCheck(fd: FormData) {
   const o = await requireOwner();
   const id = positiveInt(fd.get('id'));
+  const back = fd.get('back');
   if (!id) return;
-  const [a] = await db.select({ id: articles.id, slug: articles.slug, status: articles.status }).from(articles).where(eq(articles.id, id));
-  if (!a || !canTransition(a.status, 'run_ai')) return queue('?done=stale');
-  if (!(await allow(o.id, 'ai', 60, 86400))) return queue(`?id=${id}&ai=limit`);
+  const [a] = await db.select({ slug: articles.slug, status: articles.status }).from(articles).where(eq(articles.id, id));
+  if (!a || !canTransition(a.status, 'run_ai')) return toQueue(back, { done: 'stale' });
+  if (!(await allow(o.id, 'ai', 60, 86400))) return toQueue(back, { id: String(id), ai: 'limit' });
   const r = await classifyAndStore(id);
-  await audit('ai_check', `${a.slug}:${r ? 'ok' : 'failed'}`, o.id);
+  await audit('ai_check', `${a.slug}:${r.ok ? 'ok' : r.why}`, o.id);
   refresh();
-  queue(`?id=${id}${r ? '' : '&ai=failed'}`);
+  toQueue(back, r.ok ? { id: String(id) } : { id: String(id), ai: r.why });
 }
 
 export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<FormState> {
@@ -108,7 +122,11 @@ export async function setCommentStatus(fd: FormData) {
   const op = asCommentOp(fd.get('op'));
   if (!id || !op) return;
   if (op === 'delete') await db.delete(comments).where(eq(comments.id, id));
-  else await db.update(comments).set({ status: op === 'hide' ? 'hidden' : 'visible' }).where(eq(comments.id, id));
+  else {
+    await db.update(comments).set({ status: op === 'hide' ? 'hidden' : 'visible' }).where(eq(comments.id, id));
+    // Acting on a comment resolves its reports (the audit log keeps the action); a restored comment starts clean.
+    await db.delete(commentReports).where(eq(commentReports.commentId, id));
+  }
   await audit(`comment_${op}`, String(id), o.id);
   refresh();
 }

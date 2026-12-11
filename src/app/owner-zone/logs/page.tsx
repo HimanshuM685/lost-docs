@@ -3,13 +3,14 @@ import { auditLog, db, rateEvents } from '@/db/client';
 import { EmptyState, PageHeader, Pager, StatCard } from '@/components/admin';
 import { GLOBAL_PER_DAY, MAX_STORE_BYTES, storedBytes } from '@/lib/images';
 import { pageInfo } from '@/lib/paginate';
+import { flat } from '@/lib/params';
 import { ownerBase, requireOwner } from '@/lib/session';
 
 const PER = 50;
 
-export default async function Logs({ searchParams }: { searchParams: Promise<{ action?: string; page?: string }> }) {
+export default async function Logs({ searchParams }: { searchParams: Promise<Record<'action' | 'page', string | string[] | undefined>> }) {
   await requireOwner();
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const b = ownerBase();
   const action = (sp.action ?? '').trim().slice(0, 60) || undefined;
   const where = action ? eq(auditLog.action, action) : undefined;

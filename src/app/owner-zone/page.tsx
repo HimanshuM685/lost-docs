@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { asc, desc, eq, sql } from 'drizzle-orm';
-import { articles, auditLog, commentReports, db, profiles } from '@/db/client';
+import { articles, auditLog, db, profiles } from '@/db/client';
 import { Badge, EmptyState, PageHeader, StatCard } from '@/components/admin';
+import { adminStats } from '@/lib/admin-stats';
 import { storedBytes, MAX_STORE_BYTES } from '@/lib/images';
 import { ownerBase, requireOwner } from '@/lib/session';
 import { timeAgo } from '@/lib/time';
@@ -10,21 +11,20 @@ import { getTopic } from '@/lib/topics';
 export default async function Overview() {
   await requireOwner();
   const b = ownerBase();
-  const [byStatus, [reported], oldest, recent, bytes] = await Promise.all([
-    db.select({ s: articles.status, n: sql<number>`count(*)::int` }).from(articles).groupBy(articles.status),
-    db.select({ n: sql<number>`count(distinct ${commentReports.commentId})::int` }).from(commentReports),
+  const [stats, oldest, recent, bytes] = await Promise.all([
+    adminStats(),
     db.select({ id: articles.id, title: articles.title, topic: articles.topicSlug, at: articles.submittedAt, author: sql<string | null>`coalesce(${profiles.displayName}, ${profiles.name})` })
       .from(articles).leftJoin(profiles, eq(profiles.userId, articles.authorId)).where(eq(articles.status, 'pending')).orderBy(asc(articles.submittedAt)).limit(5),
     db.select().from(auditLog).orderBy(desc(auditLog.at)).limit(8),
     storedBytes(),
   ]);
-  const n = (s: string) => byStatus.find((r) => r.s === s)?.n ?? 0;
+  const { n, reported } = stats;
   return (
     <>
       <PageHeader title="Overview" sub="What needs you, and what happened recently." actions={<Link className="adm-btn primary" href={`${b}/queue`}>Open review queue</Link>} />
       <div className="adm-stats">
         <StatCard label="Awaiting review" value={n('pending')} href={`${b}/queue`} tone={n('pending') ? 'warn' : undefined} />
-        <StatCard label="Reported comments" value={reported.n} href={`${b}/comments?tab=reported`} tone={reported.n ? 'warn' : undefined} />
+        <StatCard label="Reported comments" value={reported} href={`${b}/comments?tab=reported`} tone={reported ? 'warn' : undefined} />
         <StatCard label="Published" value={n('published')} href={`${b}/articles?status=published`} tone="ok" />
         <StatCard label="Drafts" value={n('draft')} href={`${b}/articles?status=draft`} />
         <StatCard label="Sent back" value={n('rejected')} href={`${b}/articles?status=rejected`} />

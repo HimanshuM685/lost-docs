@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { SignOutButton } from '@/components/auth-link';
 import { articles, bookmarks, comments, db, profiles, reactions } from '@/db/client';
-import { NOTES } from '@/lib/notes';
+import { lookup, NOTES } from '@/lib/notes';
 import { initialOf } from '@/lib/profile';
 import { ownerStatus } from '@/lib/roles';
 import { SITE } from '@/lib/site';
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ note?: string }> }) {
   const u = await requireUser();
-  const note = NOTES[(await searchParams).note ?? ''];
+  const note = lookup(NOTES, (await searchParams).note);
   const owner = ownerStatus(u);
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, u.id));
   const name = profile?.displayName ?? u.name;

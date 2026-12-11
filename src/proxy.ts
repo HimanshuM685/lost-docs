@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/lib/auth-server';
+import { ownerPathOk } from '@/lib/roles';
 
 const INTERNAL = '/owner-zone';
 const BLOCKED = ['/admin', '/dev', INTERNAL, '/_o'];
@@ -22,7 +23,7 @@ export async function proxy(req: NextRequest) {
 
   if (BLOCKED.some(hit)) return NextResponse.rewrite(new URL('/__404', req.url), { status: 404 });
 
-  if (secret && secret.length >= 16 && hit('/' + secret)) {
+  if (ownerPathOk(secret) && hit('/' + secret)) {
     const url = req.nextUrl.clone();
     url.pathname = INTERNAL + pathname.slice(secret.length + 1);
     const res = NextResponse.rewrite(url);

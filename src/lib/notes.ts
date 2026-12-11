@@ -6,3 +6,6 @@ export const NOTES: Record<string, string> = {
   'img-limit': 'Saved without the image: you reached today’s image upload limit.',
   'img-failed': 'Saved without the image: the upload failed. Try again later.',
 };
+
+/** Own-key lookup for messages keyed by a URL value: `?x=__proto__` must not resolve to Object.prototype. */
+export const lookup = (map: Record<string, string>, key: string | undefined) => (key && Object.hasOwn(map, key) ? map[key] : undefined);

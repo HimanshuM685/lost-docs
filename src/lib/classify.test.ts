@@ -19,3 +19,12 @@ test('buildPrompt delimits untrusted text, forbids decisions and truncates', () 
   assert.ok(p.includes('never recommend'));
   assert.ok(p.length < 30_000);
 });
+
+test('parseReview cuts over-long strings instead of rejecting the whole review', () => {
+  const r = parseReview({ ...ok, fit: 'none', category: null, newCategory: 'N'.repeat(80), reason: 'r'.repeat(900), draftFeedback: 'f'.repeat(1200), notes: [{ rule: 'R1', quote: 'q'.repeat(500), why: 'w' }] });
+  assert.ok(r);
+  assert.equal(r.newCategory?.length, 40);
+  assert.equal(r.reason.length, 500);
+  assert.equal(r.draftFeedback.length, 1000);
+  assert.equal(r.notes[0].quote.length, 300);
+});

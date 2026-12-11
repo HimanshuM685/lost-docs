@@ -6,6 +6,7 @@ import { articles, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { renderMarkdown } from '@/lib/markdown';
 import { allow } from '@/lib/ratelimit';
+import { AUTHOR_EDITABLE, positiveInt } from '@/lib/review';
 import { audit, userOrNull } from '@/lib/session';
 import { slugify, suffix } from '@/lib/slug';
 import { articleInput } from '@/lib/validate';
@@ -24,11 +25,13 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   if (submit && p.data.body.trim().length < 300) return { error: 'Write at least 300 characters before submitting.' };
   if (!(await db.select().from(topics).where(eq(topics.slug, p.data.topic))).length) return { error: 'Pick a topic.' };
 
-  const id = Number(fd.get('id')) || null;
+  const rawId = String(fd.get('id') ?? '');
+  const id = positiveInt(rawId);
+  if (rawId && !id) return { error: 'Not found.' }; // a garbled id must not quietly create a new article
   // Ownership enforced in the WHERE clause: another user's id matches nothing.
   const prev = id ? (await db.select().from(articles).where(and(eq(articles.id, id), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false))))[0] : undefined;
   if (id && !prev) return { error: 'Not found.' };
-  if (prev && !['draft', 'pending', 'rejected'].includes(prev.status)) return { error: 'This article can no longer be edited.' };
+  if (prev && !(AUTHOR_EDITABLE as readonly string[]).includes(prev.status)) return { error: 'This article can no longer be edited.' };
 
   const file = fd.get('hero');
   const h = file instanceof File && file.size > 0
@@ -42,7 +45,7 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   try {
     if (prev) {
       // Status in the WHERE: an owner approving at the same moment wins and this edit matches nothing.
-      const upd = await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ id: articles.id });
+      const upd = await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id), inArray(articles.status, [...AUTHOR_EDITABLE]))).returning({ id: articles.id });
       if (!upd.length) { if (h.hero) await removeBlob(h.hero.heroUrl); return { error: 'This article was just reviewed and can no longer be edited.' }; }
     } else {
       await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false });
@@ -62,7 +65,9 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
 export async function deleteDraft(fd: FormData) {
   const u = await userOrNull();
   if (!u) redirect('/login');
-  const gone = await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ url: articles.heroUrl });
+  const id = positiveInt(fd.get('id'));
+  if (!id) return;
+  const gone = await db.delete(articles).where(and(eq(articles.id, id), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, [...AUTHOR_EDITABLE]))).returning({ url: articles.heroUrl });
   for (const g of gone) await removeBlob(g.url);
   revalidatePath('/account');
 }

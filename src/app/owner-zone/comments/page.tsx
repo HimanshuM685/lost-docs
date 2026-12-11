@@ -3,6 +3,7 @@ import { articles, commentReports, comments, db, profiles } from '@/db/client';
 import { Badge, EmptyState, PageHeader, Pager, Tabs } from '@/components/admin';
 import { ConfirmButton } from '@/components/admin-confirm';
 import { pageInfo } from '@/lib/paginate';
+import { flat } from '@/lib/params';
 import { ownerBase, requireOwner } from '@/lib/session';
 import { timeAgo } from '@/lib/time';
 import { setCommentStatus } from '../actions';
@@ -10,9 +11,9 @@ import { setCommentStatus } from '../actions';
 const PER = 30;
 const TABS = ['all', 'reported', 'hidden'] as const;
 
-export default async function Comments({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
+export default async function Comments({ searchParams }: { searchParams: Promise<Record<'tab' | 'page', string | string[] | undefined>> }) {
   await requireOwner();
-  const sp = await searchParams;
+  const sp = flat(await searchParams);
   const tab = TABS.find((t) => t === sp.tab) ?? 'all';
   const b = ownerBase();
   const reports = db.select({
@@ -21,12 +22,15 @@ export default async function Comments({ searchParams }: { searchParams: Promise
     reasons: sql<string>`string_agg(distinct ${commentReports.reason}, ', ')`.as('reasons'),
   }).from(commentReports).groupBy(commentReports.commentId).as('reports');
   const reportsN = sql<number>`coalesce(${reports.n}, 0)`;
-  const base = () => db.select({ n: sql<number>`count(*)::int` }).from(comments).leftJoin(reports, eq(reports.commentId, comments.id));
-  const cond = tab === 'reported' ? sql`coalesce(${reports.n}, 0) > 0` : tab === 'hidden' ? eq(comments.status, 'hidden') : undefined;
-
-  const [[all], [rep], [hid], [{ n: total }]] = await Promise.all([
-    base(), base().where(sql`coalesce(${reports.n}, 0) > 0`), base().where(eq(comments.status, 'hidden')), base().where(cond),
-  ]);
+  const hasReports = sql`coalesce(${reports.n}, 0) > 0`;
+  const cond = tab === 'reported' ? hasReports : tab === 'hidden' ? eq(comments.status, 'hidden') : undefined;
+  // One pass for all three tab counts; the active tab's count is the paging total.
+  const [counts] = await db.select({
+    all: sql<number>`count(*)::int`,
+    rep: sql<number>`(count(*) filter (where ${hasReports}))::int`,
+    hid: sql<number>`(count(*) filter (where ${comments.status} = 'hidden'))::int`,
+  }).from(comments).leftJoin(reports, eq(reports.commentId, comments.id));
+  const total = tab === 'reported' ? counts.rep : tab === 'hidden' ? counts.hid : counts.all;
   const pg = pageInfo(total, sp.page, PER);
   const rows = await db.select({
     id: comments.id, body: comments.body, status: comments.status, parentId: comments.parentId, at: comments.createdAt,
@@ -39,9 +43,9 @@ export default async function Comments({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Comments" sub="Reported comments are listed first. Three distinct reports hide a comment automatically." />
       <Tabs items={[
-        { href: `${b}/comments`, label: 'All', count: all.n, active: tab === 'all' },
-        { href: `${b}/comments?tab=reported`, label: 'Reported', count: rep.n, active: tab === 'reported' },
-        { href: `${b}/comments?tab=hidden`, label: 'Hidden', count: hid.n, active: tab === 'hidden' },
+        { href: `${b}/comments`, label: 'All', count: counts.all, active: tab === 'all' },
+        { href: `${b}/comments?tab=reported`, label: 'Reported', count: counts.rep, active: tab === 'reported' },
+        { href: `${b}/comments?tab=hidden`, label: 'Hidden', count: counts.hid, active: tab === 'hidden' },
       ]} />
       {rows.length === 0 ? <EmptyState title="No comments here" text={tab === 'reported' ? 'Nothing has been reported.' : undefined} /> : (
         <div className="adm-table-wrap"><table className="adm-table">

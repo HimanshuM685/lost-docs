@@ -4,15 +4,13 @@ import { notFound, redirect } from 'next/navigation';
 import { auditLog, db, profiles } from '@/db/client';
 import { auth } from './auth-server';
 import { allow } from './ratelimit';
-import { isOwnerUser } from './roles';
+import { pickIp } from './ip';
+import { isOwnerUser, ownerPathOk } from './roles';
 
 export type SessionUser = { id: string; email: string; name: string; image: string | null; emailVerified: boolean; isOwner: boolean };
 
 export async function clientIp() {
-  const h = await headers();
-  // The platform-set headers cannot be forged by the client; the first x-forwarded-for hop can, so use the last one as a fallback.
-  const xff = h.get('x-forwarded-for')?.split(',').map((x) => x.trim()).filter(Boolean);
-  return h.get('x-vercel-forwarded-for')?.split(',')[0].trim() || h.get('x-real-ip') || xff?.at(-1) || null;
+  return pickIp(await headers(), !!process.env.VERCEL);
 }
 
 export async function audit(action: string, target?: string | null, userId?: string | null) {
@@ -55,11 +53,15 @@ export async function requireOwner(): Promise<SessionUser> {
   const u = await getUser();
   if (!u || !u.isOwner) {
     // Capped per IP so probing cannot flood the audit log.
-    if (await allow(await clientIp() ?? 'unknown', 'owner_probe', 20, 3600).catch(() => false)) await audit('owner_probe', u?.email ?? 'anonymous', u?.id).catch(() => {});
+    if (await allow((await clientIp()) ?? 'unknown', 'owner_probe', 20, 3600).catch(() => false)) await audit('owner_probe', u?.email ?? 'anonymous', u?.id).catch(() => {});
     notFound();
   }
   return u;
 }
 
-export const ownerBase = () => (process.env.OWNER_PATH && process.env.OWNER_PATH.length >= 16 ? `/${process.env.OWNER_PATH}` : '/');
+export function ownerBase() {
+  const p = process.env.OWNER_PATH;
+  if (!ownerPathOk(p)) throw new Error('OWNER_PATH is missing or shorter than 16 characters');
+  return `/${p}`;
+}
 export const nameOf = async (id: string) => (await db.select().from(profiles).where(eq(profiles.userId, id)))[0]?.name;

@@ -1,20 +1,24 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { articles, db } from '@/db/client';
+import { versionIs, versionSql } from './article-version';
 import { PRINCIPLE, RULES, RULE_IDS } from './guidelines';
 import { TOPICS } from './topics';
 
 const slugs = TOPICS.map((t) => t.slug) as [string, ...string[]];
 
+// Over-long strings are cut, not rejected: one chatty field must not throw away a whole useful review.
+const cap = (n: number) => z.string().transform((v) => v.trim().slice(0, n));
 export const review = z.object({
   fit: z.enum(['good', 'partial', 'none']),
   category: z.enum(slugs).nullable(),
-  newCategory: z.string().trim().max(40).nullable(),
-  reason: z.string().max(500),
-  notes: z.array(z.object({ rule: z.enum(RULE_IDS), quote: z.string().max(300), why: z.string().max(400) })).max(8),
-  draftFeedback: z.string().max(1200),
+  newCategory: cap(40).nullable(),
+  reason: cap(500),
+  notes: z.array(z.object({ rule: z.enum(RULE_IDS), quote: cap(300), why: cap(400) })).max(8),
+  draftFeedback: cap(1000), // the owner's note input holds 1000
 });
 export type Review = z.infer<typeof review>;
+export type Classified = { ok: true; review: Review } | { ok: false; why: 'nokey' | 'failed' };
 
 const MAX_BODY = 20_000;
 
@@ -54,10 +58,10 @@ export function parseReview(raw: unknown): Review | null {
   } catch { return null; }
 }
 
-/** Calls Gemini. Returns null on any failure: the review is advisory, so the queue just shows "unavailable". */
-export async function classify(a: { title: string; summary: string; body: string }): Promise<Review | null> {
+/** Calls Gemini. Never throws: the review is advisory, so the queue just reports why it is missing. */
+export async function classify(a: { title: string; summary: string; body: string }): Promise<Classified> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
+  if (!key) return { ok: false, why: 'nokey' };
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -69,10 +73,11 @@ export async function classify(a: { title: string; summary: string; body: string
       }),
       signal: AbortSignal.timeout(45_000),
     });
-    if (!res.ok) { console.error('classify http', res.status); return null; }
+    if (!res.ok) { console.error('classify http', res.status); return { ok: false, why: 'failed' }; }
     const j = await res.json();
-    return parseReview(j?.candidates?.[0]?.content?.parts?.[0]?.text);
-  } catch (e) { console.error('classify failed', e); return null; }
+    const r = parseReview(j?.candidates?.[0]?.content?.parts?.[0]?.text);
+    return r ? { ok: true, review: r } : { ok: false, why: 'failed' };
+  } catch (e) { console.error('classify failed', e); return { ok: false, why: 'failed' }; }
 }
 
 const schema = {
@@ -88,11 +93,14 @@ const schema = {
   required: ['fit', 'category', 'newCategory', 'reason', 'notes', 'draftFeedback'],
 };
 
-/** Classify one pending article and store the result. Returns null when the key is missing or the call fails. */
-export async function classifyAndStore(id: number) {
-  const [a] = await db.select().from(articles).where(eq(articles.id, id));
-  if (!a || a.status !== 'pending') return null;
-  const r = await classify({ title: a.title, summary: a.summary, body: a.bodyMd });
-  if (r) await db.update(articles).set({ aiReview: r, aiReviewedAt: new Date() }).where(and(eq(articles.id, id), eq(articles.status, 'pending')));
+/**
+ * Classify one pending article and store the result. The write only lands if the article is still the version that was read:
+ * if the author edited during the (slow) Gemini call, the stale review is dropped.
+ */
+export async function classifyAndStore(id: number): Promise<Classified> {
+  const [a] = await db.select({ title: articles.title, summary: articles.summary, body: articles.bodyMd, status: articles.status, v: versionSql }).from(articles).where(eq(articles.id, id));
+  if (!a || a.status !== 'pending') return { ok: false, why: 'failed' };
+  const r = await classify({ title: a.title, summary: a.summary, body: a.body });
+  if (r.ok) await db.update(articles).set({ aiReview: r.review, aiReviewedAt: new Date() }).where(and(eq(articles.id, id), eq(articles.status, 'pending'), versionIs(a.v)));
   return r;
 }

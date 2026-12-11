@@ -1,24 +1,171 @@
 'use client';
-import { useActionState } from 'react';
-import { saveSubmission } from '@/app/actions/submissions';
+import Link from 'next/link';
+import { useActionState, useEffect, useRef, useState } from 'react';
+import { previewMarkdown, saveSubmission } from '@/app/actions/submissions';
 
-type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string };
+type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote: string | null };
+type View = 'write' | 'preview' | 'split';
 
-export function SubmissionForm({ a, topics }: { a?: A; topics: { slug: string; name: string }[] }) {
+// [before, after, placeholder] wrapped around the selection; line=true prefixes each line instead.
+const TOOLS: { label: string; title: string; wrap?: [string, string, string]; line?: string }[] = [
+  { label: 'H2', title: 'Heading', line: '## ' },
+  { label: 'H3', title: 'Subheading', line: '### ' },
+  { label: 'B', title: 'Bold (Ctrl+B)', wrap: ['**', '**', 'bold'] },
+  { label: 'I', title: 'Italic (Ctrl+I)', wrap: ['*', '*', 'italic'] },
+  { label: 'Link', title: 'Link (Ctrl+K)', wrap: ['[', '](https://)', 'text'] },
+  { label: '</>', title: 'Inline code', wrap: ['`', '`', 'code'] },
+  { label: 'Code block', title: 'Code block', wrap: ['\n```\n', '\n```\n', 'code'] },
+  { label: 'Quote', title: 'Quote', line: '> ' },
+  { label: 'List', title: 'Bulleted list', line: '- ' },
+  { label: 'Image', title: 'Image link', wrap: ['![', '](https://)', 'alt text'] },
+];
+
+export function SubmissionForm({ a, topics, author }: { a?: A; topics: { slug: string; name: string }[]; author: string }) {
   const [state, action, pending] = useActionState(saveSubmission, undefined);
+  const [title, setTitle] = useState(a?.title ?? '');
+  const [summary, setSummary] = useState(a?.summary ?? '');
+  const [body, setBody] = useState(a?.bodyMd ?? '');
+  const [topic, setTopic] = useState(a?.topicSlug ?? topics[0]?.slug ?? '');
+  const [alt, setAlt] = useState(a?.heroAlt ?? '');
+  const [view, setView] = useState<View>('write');
+  const [settings, setSettings] = useState(false);
+  const [heroSrc, setHeroSrc] = useState<string | null>(a?.heroUrl ?? null);
+  const [html, setHtml] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const draftBtn = useRef<HTMLButtonElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const blobUrl = useRef<string | null>(null);
+
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  const mins = Math.max(1, Math.round(words / 230));
+  const topicName = topics.find((t) => t.slug === topic)?.name ?? topic;
+
+  // Preview: debounced server render, only while a preview is visible.
+  useEffect(() => {
+    if (view === 'write') return;
+    let live = true;
+    const t = setTimeout(() => { previewMarkdown(body).then((h) => { if (live) setHtml(h); }).catch(() => {}); }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [view, body]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  useEffect(() => () => { if (blobUrl.current) URL.revokeObjectURL(blobUrl.current); }, []);
+  useEffect(() => { if (state?.error) setDirty(true); }, [state]);
+
+  // Grow the textarea with its content.
+  useEffect(() => {
+    const el = ta.current; if (!el) return;
+    el.style.height = 'auto'; el.style.height = `${Math.max(420, el.scrollHeight)}px`;
+  }, [body, view]);
+
+  const edit = (t: (typeof TOOLS)[number]) => {
+    const el = ta.current; if (!el) return;
+    const { selectionStart: s, selectionEnd: e, value } = el;
+    let next: string, from: number, to: number;
+    if (t.line) {
+      const start = value.lastIndexOf('\n', s - 1) + 1;
+      const block = value.slice(start, e).split('\n').map((l) => t.line + l).join('\n');
+      next = value.slice(0, start) + block + value.slice(e); from = start; to = start + block.length;
+    } else {
+      const [pre, post, ph] = t.wrap!;
+      const sel = value.slice(s, e) || ph;
+      next = value.slice(0, s) + pre + sel + post + value.slice(e); from = s + pre.length; to = from + sel.length;
+    }
+    setBody(next); setDirty(true);
+    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(from, to); });
+  };
+
+  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key === 'b') { e.preventDefault(); edit(TOOLS[2]); }
+    else if (mod && e.key === 'i') { e.preventDefault(); edit(TOOLS[3]); }
+    else if (mod && e.key === 'k') { e.preventDefault(); edit(TOOLS[4]); }
+    else if (e.key === 'Tab') {
+      e.preventDefault();
+      const el = e.currentTarget, s = el.selectionStart;
+      setBody(el.value.slice(0, s) + '  ' + el.value.slice(el.selectionEnd)); setDirty(true);
+      requestAnimationFrame(() => el.setSelectionRange(s + 2, s + 2));
+    }
+  };
+  const onFormKey = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); form.current?.requestSubmit(draftBtn.current); }
+  };
+
+  const onHero = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
+    blobUrl.current = f ? URL.createObjectURL(f) : null;
+    setHeroSrc(blobUrl.current ?? a?.heroUrl ?? null); setDirty(true);
+  };
+  const touch = <T,>(set: (v: T) => void) => (v: T) => { set(v); setDirty(true); };
+
+  const preview = (
+    <div className="editor-preview">
+      <p className="editor-banner">Public preview. This is how readers will see it once approved.</p>
+      <header className="article-head">
+        <span className="tag">{topicName}</span>
+        <h1>{title || 'Untitled'}</h1>
+        {summary && <p className="summary">{summary}</p>}
+        <div className="byline"><span className="avatar" aria-hidden="true">{author[0]}</span><span><b>{author}</b> (guest author)<br />{mins} min read</span></div>
+      </header>
+      {heroSrc && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={heroSrc} alt={alt} /></figure>}
+      <article className="prose">{body.trim() ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <p className="meta">Nothing to preview yet.</p>}</article>
+    </div>
+  );
+
   return (
-    <form className="form" action={action}>
+    <form ref={form} className="editor" action={action} onKeyDown={onFormKey} onSubmit={() => setDirty(false)}>
       {a && <input type="hidden" name="id" value={a.id} />}
-      <label>Title<input name="title" defaultValue={a?.title} maxLength={140} required /></label>
-      <label>One-line summary<input name="summary" defaultValue={a?.summary} maxLength={240} required /></label>
-      <label>Topic<select name="topic" defaultValue={a?.topicSlug}>{topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select></label>
-      <label>Hero image (optional; PNG, JPEG or WebP under 3.5 MB, converted to a small WebP)<input name="hero" type="file" accept="image/png,image/jpeg,image/webp" /></label>
-      <label>Hero alt text<input name="heroAlt" defaultValue={a?.heroAlt} maxLength={200} /></label>
-      <label>Body (Markdown; HTML is removed)<textarea name="body" defaultValue={a?.bodyMd} maxLength={60000} required /></label>
-      {state?.error && <p className="err">{state.error}</p>}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn" name="intent" value="draft" disabled={pending}>Save draft</button>
-        <button className="btn primary" name="intent" value="submit" disabled={pending}>Submit for review</button>
+      <div className="editor-bar">
+        <Link href="/account" className="editor-back">← Back</Link>
+        <span className="editor-status">{a?.status === 'rejected' ? 'Changes requested' : 'Draft'}{dirty ? ' · unsaved' : ''}</span>
+        <div className="editor-tabs" role="tablist" aria-label="Editor view">
+          {(['write', 'preview', 'split'] as const).map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} className={v === 'split' ? 'wide-only' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>
+          ))}
+        </div>
+        <div className="editor-actions">
+          <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings((o) => !o)}>Settings</button>
+          <button ref={draftBtn} className="btn" name="intent" value="draft" disabled={pending}>{pending ? 'Saving…' : 'Save draft'}</button>
+          <button className="btn primary" name="intent" value="submit" disabled={pending}>Submit for review</button>
+        </div>
+      </div>
+
+      {a?.reviewNote && <p className="editor-note"><b>Editor note:</b> {a.reviewNote}</p>}
+      {state?.error && <p className="err" role="alert">{state.error}</p>}
+
+      <div className={`editor-main view-${view}`}>
+        <div className="editor-write">
+          <input className="editor-title" name="title" value={title} onChange={(e) => touch(setTitle)(e.target.value)} placeholder="Title" maxLength={140} required aria-label="Title" />
+          <div className="editor-summary">
+            <input name="summary" value={summary} onChange={(e) => touch(setSummary)(e.target.value)} placeholder="One-line summary shown under the title and in search results" maxLength={240} required aria-label="Summary" />
+            <span>{summary.length}/240</span>
+          </div>
+          <div className="editor-toolbar" role="toolbar" aria-label="Formatting">
+            {TOOLS.map((t) => <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => edit(t)}>{t.label}</button>)}
+          </div>
+          <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder="Write in Markdown. HTML is removed." maxLength={60000} required aria-label="Body (Markdown)" />
+          <p className="editor-count">{words} words · {mins} min read · {body.length.toLocaleString()}/60,000</p>
+        </div>
+        <div className="editor-pane">{preview}</div>
+
+        <aside className={`editor-settings${settings ? ' open' : ''}`} aria-label="Article settings">
+          <h2>Settings</h2>
+          <label>Topic<select name="topic" value={topic} onChange={(e) => touch(setTopic)(e.target.value)}>{topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select></label>
+          <label>Hero image
+            <input name="hero" type="file" accept="image/png,image/jpeg,image/webp" onChange={onHero} />
+            <small>PNG, JPEG or WebP under 3.5 MB. Converted to a small WebP.</small>
+          </label>
+          {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
+          <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
+          <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>
+        </aside>
       </div>
     </form>
   );

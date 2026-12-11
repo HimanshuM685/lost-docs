@@ -19,9 +19,7 @@ export default async function Write({ params }: { params: Promise<{ id: string }
   }
   return (
     <>
-      <h1 className="page-title">{a ? 'Edit your article' : 'Write an article'}</h1>
-      <p className="meta">Drafts are private. Submitted articles are reviewed by the editor before they appear. Only things you actually built or ran, please.</p>
-      <SubmissionForm topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt } : undefined} />
+      <SubmissionForm author={u.name} topics={topics} a={a ? { id: a.id, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, heroAlt: a.heroAlt, heroUrl: a.heroUrl ?? null, status: a.status, reviewNote: a.reviewNote ?? null } : undefined} />
     </>
   );
 }

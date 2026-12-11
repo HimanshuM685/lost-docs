@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { articles, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
+import { renderMarkdown } from '@/lib/markdown';
 import { allow } from '@/lib/ratelimit';
 import { audit, userOrNull } from '@/lib/session';
 import { articleInput, slugify, suffix } from '@/lib/validate';
@@ -58,4 +59,12 @@ export async function deleteDraft(fd: FormData) {
   const gone = await db.delete(articles).where(and(eq(articles.id, Number(fd.get('id'))), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, ['draft', 'rejected']))).returning({ url: articles.heroUrl });
   for (const g of gone) await removeBlob(g.url);
   revalidatePath('/account');
+}
+
+/** Editor preview: the same sanitized pipeline readers get for guest posts. */
+export async function previewMarkdown(md: string): Promise<string> {
+  const u = await userOrNull();
+  if (!u) return '';
+  if (!(await allow(u.id, 'preview', 120, 3600))) return '<p>Too many previews. Wait a bit.</p>';
+  return (await renderMarkdown(md.slice(0, 60_000), { trusted: false, ads: false })).html;
 }

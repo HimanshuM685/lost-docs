@@ -3,19 +3,21 @@ import { TOPICS } from '@/lib/topics';
 import { SITE } from '@/lib/site';
 import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
+import { MobileNav } from './mobile-nav';
 
 export function Masthead() {
   return (
     <header className="masthead">
       <div className="page">
         <Link className="brand" href="/">{SITE.name}</Link>
-        <nav aria-label="Topics">
+        <nav aria-label="Topics" className="desktop-nav">
           {TOPICS.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
           <Link href="/search">Search</Link>
           <ThemeToggle />
           <UserMenu />
           <a className="network" href={SITE.parent}>007575.xyz</a>
         </nav>
+        <MobileNav />
       </div>
     </header>
   );
@@ -35,7 +37,8 @@ export function Footer() {
         <nav aria-label="Site"><h2>Site</h2>
           <ul>
             <li><Link href="/about">About</Link></li><li><Link href="/contact">Contact</Link></li>
-            <li><Link href="/privacy">Privacy</Link></li><li><Link href="/write">Write for us</Link></li>
+            <li><Link href="/privacy">Privacy</Link></li><li><Link href="/cookies">Cookies</Link></li>
+            <li><Link href="/write">Write for us</Link></li>
             <li><a href="/rss.xml">RSS</a></li>
           </ul>
         </nav>

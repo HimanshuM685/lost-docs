@@ -366,3 +366,155 @@ section[aria-labelledby] > .masthead-h { margin-top: 36px; }
 .c-snippet { margin: 0 0 4px; font-size: 17px; color: var(--text) !important; }
 .data-note { margin-top: 48px; }
 @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .profile-head h1 { font-size: 30px; } .comments.replies { margin-left: 16px; } }
+
+/* ---------- mobile nav ---------- */
+
+/* Hamburger button — hidden at desktop, shown on mobile */
+.hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px; height: 40px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.35);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.hamburger:hover { background: rgba(255,255,255,.1); }
+
+/* Three-bar icon, animates to ✕ when open */
+.ham-icon {
+  display: block;
+  position: relative;
+  width: 18px; height: 2px;
+  background: currentColor;
+  transition: background 0.15s;
+}
+.ham-icon::before,
+.ham-icon::after {
+  content: '';
+  position: absolute;
+  left: 0; width: 18px; height: 2px;
+  background: currentColor;
+  transition: transform 0.2s, top 0.2s, bottom 0.2s;
+}
+.ham-icon::before { top: -6px; }
+.ham-icon::after  { bottom: -6px; }
+
+/* Open state: rotate into ✕ */
+.ham-icon[data-open] { background: transparent; }
+.ham-icon[data-open]::before { top: 0; transform: rotate(45deg); }
+.ham-icon[data-open]::after  { bottom: 0; transform: rotate(-45deg); }
+
+/* Full-screen overlay */
+.mobile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Slide down from top */
+  animation: overlay-in 0.2s ease both;
+}
+@keyframes overlay-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.mobile-overlay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  min-height: 56px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  flex-shrink: 0;
+}
+.mobile-overlay-head .brand {
+  font: 800 22px/1 var(--display);
+  letter-spacing: -0.5px;
+}
+
+.overlay-close {
+  display: grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.35);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.overlay-close:hover { background: rgba(255,255,255,.1); }
+
+/* ✕ icon */
+.close-icon {
+  display: block;
+  position: relative;
+  width: 16px; height: 16px;
+}
+.close-icon::before,
+.close-icon::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  width: 16px; height: 2px;
+  background: currentColor;
+}
+.close-icon::before { transform: translateY(-50%) rotate(45deg); }
+.close-icon::after  { transform: translateY(-50%) rotate(-45deg); }
+
+.overlay-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+.overlay-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  font: 700 20px/1 var(--display);
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  letter-spacing: -0.3px;
+}
+.overlay-nav a:hover,
+.overlay-nav a:focus-visible { color: var(--hl); background: rgba(255,255,255,.04); }
+
+.overlay-divider {
+  height: 1px;
+  background: rgba(255,255,255,.12);
+  margin: 4px 0;
+}
+
+.overlay-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px 24px;
+  flex-wrap: wrap;
+}
+
+/* Show desktop nav, hide hamburger at ≥ 768px */
+@media (min-width: 768px) {
+  .desktop-nav { display: flex !important; }
+  .hamburger   { display: none !important; }
+}
+
+/* Hide desktop nav, show hamburger below 768px */
+@media (max-width: 767px) {
+  .desktop-nav { display: none !important; }
+  .hamburger   { display: flex !important; }
+  /* Keep the masthead row tight on small screens */
+  .masthead .page { gap: 0; }
+  .masthead .brand { font-size: 20px; }
+}

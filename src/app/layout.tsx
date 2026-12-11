@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import { THEME_BOOT } from '@/lib/theme';
 import { SITE } from '@/lib/site';
 import './globals.css';
@@ -23,7 +24,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${code.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
-      <body>{children}</body>
+      <body>{children}<Analytics /></body>
     </html>
   );
 }

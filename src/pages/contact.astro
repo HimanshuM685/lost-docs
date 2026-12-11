@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../lib/site';
+---
+<Base title="Contact">
+  <h1 class="page-title">Contact</h1>
+  <div class="prose" style="max-width:700px;margin-top:16px">
+    <p>Found an error, or want to suggest a topic? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Corrections are fixed in the article and noted at the bottom.</p>
+  </div>
+</Base>

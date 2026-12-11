@@ -12,7 +12,7 @@ export function Masthead() {
           {TOPICS.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
           <Link href="/search">Search</Link>
           <AuthLink />
-          <a href={SITE.parent}>007575.xyz ↗</a>
+          <a className="network" href={SITE.parent}>007575.xyz</a>
         </nav>
       </div>
     </header>
@@ -24,8 +24,8 @@ export function Footer() {
     <footer className="footer">
       <div className="page cols">
         <div>
-          <b>{SITE.name}</b><br />{SITE.tagline}<br />
-          © {new Date().getFullYear()} · <a href={SITE.parent}>007575.xyz</a>
+          <div className="brand">{SITE.name}</div>
+          <p>{SITE.tagline}</p>
         </div>
         <nav aria-label="Topics"><h2>Topics</h2>
           <ul>{TOPICS.map((t) => <li key={t.slug}><Link href={`/topics/${t.slug}`}>{t.name}</Link></li>)}</ul>
@@ -37,6 +37,14 @@ export function Footer() {
             <li><a href="/rss.xml">RSS</a></li>
           </ul>
         </nav>
+        <nav aria-label="Network"><h2>Network</h2>
+          <ul>
+            <li><a href={SITE.parent}>007575.xyz</a></li>
+            <li><a href={SITE.projects}>Projects</a></li>
+            <li><a href={SITE.source}>Source on GitHub</a></li>
+          </ul>
+        </nav>
+        <p className="fine">© {new Date().getFullYear()} {SITE.name}. Part of 007575.xyz.</p>
       </div>
     </footer>
   );

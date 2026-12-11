@@ -1,6 +1,6 @@
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import readingTime from 'reading-time';
-import { articles, db, profiles } from '@/db/client';
+import { articles, comments, db, profiles, reactions } from '@/db/client';
 import { TOPICS } from './topics';
 
 export type Article = typeof articles.$inferSelect;
@@ -44,4 +44,16 @@ export async function authorOf(a: { authorId: string; isOwnerPost: boolean }) {
   if (a.isOwnerPost) return null;
   const [p] = await db.select().from(profiles).where(eq(profiles.userId, a.authorId));
   return p?.name ?? 'Guest author';
+}
+
+/** Most discussed and liked in the last 30 days: likes + 2 x visible comments. Empty until readers engage. */
+export async function getPopular(limit = 5) {
+  const score = sql<number>`(
+    (select count(*) from ${reactions} where ${reactions.articleId} = ${articles.id} and ${reactions.value} = 1)
+    + 2 * (select count(*) from ${comments} where ${comments.articleId} = ${articles.id} and ${comments.status} = 'visible')
+  )::int`;
+  const rows = await db.select({ ...cols, score }).from(articles)
+    .where(and(live, sql`${articles.publishedAt} > now() - interval '30 days'`))
+    .orderBy(desc(score), desc(articles.publishedAt)).limit(limit);
+  return rows.filter((r) => r.score > 0);
 }

@@ -30,12 +30,13 @@ export default async function ArticlePage({ params }: P) {
   const toc = headings.map((h) => <li key={h.id}><a href={`#${h.id}`}>{h.text}</a></li>);
   return (
     <>
+      <div className="progress" aria-hidden="true" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <header className="article-head">
         <Link className="tag" href={`/topics/${a.topicSlug}`}>{a.topicSlug}</Link>
         <h1>{a.title}</h1>
         <p className="summary">{a.summary}</p>
-        <span className="meta">{guest ?? SITE.author.name}{guest ? ' (guest author)' : ''} · {fmtDate(a.publishedAt)} · {minutes(a.bodyMd)} min read</span>
+        <div className="byline"><span className="avatar" aria-hidden="true">{(guest ?? SITE.author.name)[0]}</span><span><b>{guest ?? SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
       </header>
       {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} decoding="async" fetchPriority="high" /></figure>}
       <div className="layout">

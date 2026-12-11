@@ -17,3 +17,6 @@ Public pages are ISR (1h); owner actions revalidate immediately. Engagement (lik
 
 ## Fonts
 Headlines use Bricolage Grotesque, text and UI use Hanken Grotesk, code uses JetBrains Mono (all open, loaded with `next/font/google` in `src/app/layout.tsx`). They stand in for TechCrunch's licensed Yellix (display) and NB International Pro (text). If you buy those licences, put the files in `src/app/fonts/` and replace the three imports with `next/font/local`, keeping the variable names `--font-display`, `--font-sans` and `--font-code`.
+
+## Design system
+Ink `#101615` masthead and footer, white canvas, teal `#007575` section mastheads, one highlighter `#e8f26a` (Most popular only). Imageless stories become colour-block covers (`src/lib/cover.ts`). The main site (`007575.xyz`, separate repo) uses the same tokens in its `styles.css`; keep both in step.

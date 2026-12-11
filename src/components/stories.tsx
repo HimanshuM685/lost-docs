@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Card } from '@/lib/articles';
+import { coverTone } from '@/lib/cover';
 import { timeAgo } from '@/lib/time';
 import { TOPICS } from '@/lib/topics';
 
@@ -9,43 +10,67 @@ export function Tag({ slug }: { slug: string }) {
   return <Link className="tag" href={`/topics/${slug}`}>{topicName(slug)}</Link>;
 }
 
-/** Real hero image if present, otherwise a quiet typographic tile (no extra requests). */
+/** Small media slot for list rows: the real image, or a colour block carrying the topic name. */
 export function Thumb({ a, priority = false }: { a: Card; priority?: boolean }) {
   if (a.heroUrl)
     // eslint-disable-next-line @next/next/no-img-element
     return <img className="thumb" src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900}
       decoding="async" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} />;
-  return <div className="thumb tile" aria-hidden="true" data-topic={a.topicSlug}><span>{topicName(a.topicSlug)[0]}</span></div>;
+  return <div className={`thumb cover tone-${coverTone(a.topicSlug)}`} aria-hidden="true"><span>{topicName(a.topicSlug)}</span></div>;
 }
 
+const byline = (a: Card) => `${a.isOwnerPost ? '' : 'Guest author, '}${timeAgo(a.publishedAt)}`;
+
+/**
+ * Imageless stories become a colour block with the headline set inside (Verge-style cover);
+ * stories with an image keep image on top, text below.
+ */
 export function Story({ a, size, heading }: { a: Card; size: 'lead' | 'secondary' | 'topic'; heading?: 'h1' | 'h2' | 'h3' }) {
   const H = heading ?? (size === 'lead' ? 'h1' : 'h3');
+  const body = (
+    <>
+      <Tag slug={a.topicSlug} />
+      <H><Link href={`/articles/${a.slug}`}>{a.title}</Link></H>
+      {size !== 'topic' && <p>{a.summary}</p>}
+      <span className="meta">{byline(a)}</span>
+    </>
+  );
+  if (!a.heroUrl) return <article className={`story story-${size} cover tone-${coverTone(a.topicSlug)}`}>{body}</article>;
   return (
     <article className={`story story-${size}`}>
       <Link href={`/articles/${a.slug}`} className="story-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} priority={size === 'lead'} /></Link>
-      <div className="story-body">
-        <Tag slug={a.topicSlug} />
-        <H><Link href={`/articles/${a.slug}`}>{a.title}</Link></H>
-        {size !== 'topic' && <p>{a.summary}</p>}
-        <span className="meta">{a.isOwnerPost ? '' : 'Guest author · '}{timeAgo(a.publishedAt)}</span>
-      </div>
+      <div className="story-body">{body}</div>
     </article>
   );
 }
 
-export function LatestFeed({ items }: { items: Card[] }) {
+/** Chronological stream: time on the left, headline and summary on the right. */
+export function River({ items }: { items: Card[] }) {
   return (
-    <aside className="latest" aria-labelledby="latest-h">
-      <h2 id="latest-h" className="section-title">Latest</h2>
-      <ol>
+    <section aria-labelledby="latest-h">
+      <div className="masthead-h"><h2 id="latest-h">Latest</h2></div>
+      <ol className="river">
         {items.map((a) => (
           <li key={a.id}>
-            <Tag slug={a.topicSlug} />
-            <Link href={`/articles/${a.slug}`}>{a.title}</Link>
-            <span className="meta">{timeAgo(a.publishedAt)}</span>
+            <time dateTime={a.publishedAt?.toISOString()}>{timeAgo(a.publishedAt)}</time>
+            <div>
+              <Tag slug={a.topicSlug} />
+              <h3><Link href={`/articles/${a.slug}`}>{a.title}</Link></h3>
+              <p>{a.summary}</p>
+            </div>
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+/** Numbers are real ranks (engagement score), so the numbering carries information. */
+export function Popular({ items }: { items: Card[] }) {
+  return (
+    <aside className="popular" aria-labelledby="popular-h">
+      <h2 id="popular-h">Most popular</h2>
+      <ol>{items.map((a) => <li key={a.id}><Link href={`/articles/${a.slug}`}>{a.title}</Link></li>)}</ol>
     </aside>
   );
 }
@@ -53,7 +78,7 @@ export function LatestFeed({ items }: { items: Card[] }) {
 export function TopicSection({ t }: { t: { slug: string; name: string; featured: Card; rest: Card[] } }) {
   return (
     <section className="topic-block" aria-labelledby={`t-${t.slug}`}>
-      <header><h2 id={`t-${t.slug}`}>{t.name}</h2><Link href={`/topics/${t.slug}`}>See all →</Link></header>
+      <div className="masthead-h"><h2 id={`t-${t.slug}`}>{t.name}</h2><Link className="btn" href={`/topics/${t.slug}`}>See all</Link></div>
       <Story a={t.featured} size="topic" />
       {t.rest.length > 0 && (
         <ul className="compact">

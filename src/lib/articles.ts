@@ -1,12 +1,35 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import readingTime from 'reading-time';
+import { articles, db, topics } from '@/db/client';
 
-export type Article = CollectionEntry<'articles'>;
+export type Article = typeof articles.$inferSelect;
+const live = eq(articles.status, 'published');
 
-export async function getPublished(): Promise<Article[]> {
-  const all = await getCollection('articles', (a) => !a.data.draft);
-  return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const cols = {
+  id: articles.id, slug: articles.slug, title: articles.title, summary: articles.summary, topicSlug: articles.topicSlug,
+  publishedAt: articles.publishedAt, heroUrl: articles.heroUrl, heroAlt: articles.heroAlt,
+};
+export type Card = Awaited<ReturnType<typeof getPublished>>[number];
+
+export const getTopics = () => db.select().from(topics).orderBy(topics.sort);
+export const getPublished = (limit = 100) => db.select(cols).from(articles).where(live).orderBy(desc(articles.publishedAt)).limit(limit);
+export const byTopic = (slug: string) => db.select(cols).from(articles).where(and(live, eq(articles.topicSlug, slug))).orderBy(desc(articles.publishedAt));
+export const getBySlug = async (slug: string) => (await db.select().from(articles).where(and(live, eq(articles.slug, slug))).limit(1))[0];
+
+export async function related(a: { id: number; topicSlug: string }) {
+  const same = await db.select(cols).from(articles).where(and(live, ne(articles.id, a.id), eq(articles.topicSlug, a.topicSlug)))
+    .orderBy(desc(articles.publishedAt)).limit(3);
+  if (same.length === 3) return same;
+  const rest = await db.select(cols).from(articles).where(and(live, ne(articles.id, a.id), ne(articles.topicSlug, a.topicSlug)))
+    .orderBy(desc(articles.publishedAt)).limit(3 - same.length);
+  return [...same, ...rest];
 }
 
-export const minutes = (a: Article) => Math.max(1, Math.round(readingTime(a.body ?? '').minutes));
-export const fmtDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export async function search(q: string) {
+  const query = sql`websearch_to_tsquery('english', ${q})`;
+  return db.select(cols).from(articles).where(and(live, sql`${articles.search} @@ ${query}`))
+    .orderBy(sql`ts_rank(${articles.search}, ${query}) desc`).limit(30);
+}
+
+export const minutes = (md: string) => Math.max(1, Math.round(readingTime(md).minutes));
+export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');

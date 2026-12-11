@@ -1,17 +1,16 @@
 # Lost Docs
 
-Astro static site for articles.007575.xyz. Articles are Markdown in `src/content/articles/` (`draft: true` hides them).
+Next.js (App Router) + Neon Postgres + Drizzle, deployed on Vercel. Articles live in the `articles` table and are written in `/admin` (password + TOTP 2FA).
 
-    npm run dev      # local
-    npm run build    # astro build + pagefind index -> dist/
+## Setup
+1. Vercel: add the Neon integration (Marketplace) and Vercel Blob. Copy env to `.env.local` (see `.env.example`). Generate `TOTP_ENC_KEY` with `openssl rand -hex 32`.
+2. `npm i && npm run db:migrate` (tables from `drizzle/`)
+3. `npm run admin` (creates/resets the admin; rerun = password + 2FA recovery)
+4. `npm run db:seed` (topics + imports `scripts/seed-articles/*.md`; delete that folder after)
+5. `npm run dev`, log in at `/admin/login`, set up 2FA.
 
-## Env (optional, `.env`)
-- `PUBLIC_ADSENSE_CLIENT` e.g. `ca-pub-123`, `PUBLIC_ADSENSE_SLOT`: ads stay hidden until both are set.
-- Turn on Google's EEA consent message in the AdSense console (Privacy & messaging); no code needed.
+Schema change: edit `src/db/schema.ts`, `npm run db:generate`, `npm run db:migrate`.
+Public pages are ISR (1h); saving in admin revalidates immediately. `npm test` runs the small checks.
 
 ## Before launch
-- Delete `hello-lost-docs.md`; publish 5 articles (flip `draft`).
-- Fill the Analytics section in `src/pages/privacy.astro`; set up Search Console.
-- Link Lost Docs from the 007575.xyz home page.
-- Reach 15 articles, then request AdSense review.
-- Add real engraving-style hero images (`heroImage` in frontmatter).
+Delete `hello-lost-docs` placeholder, write real articles, fill Analytics in `/privacy`, set `NEXT_PUBLIC_ADSENSE_*`, turn on Google's EEA consent message in AdSense, link from 007575.xyz, reach 15 articles then request AdSense review.

@@ -22,12 +22,21 @@ export function Masthead() {
 export function Footer() {
   return (
     <footer className="footer">
-      <div className="page">
-        <span className="sp">© {new Date().getFullYear()} {SITE.name} · <a href={SITE.parent}>007575.xyz</a></span>
-        <Link href="/about">About</Link>
-        <Link href="/contact">Contact</Link>
-        <Link href="/privacy">Privacy</Link>
-        <a href="/rss.xml">RSS</a>
+      <div className="page cols">
+        <div>
+          <b>{SITE.name}</b><br />{SITE.tagline}<br />
+          © {new Date().getFullYear()} · <a href={SITE.parent}>007575.xyz</a>
+        </div>
+        <nav aria-label="Topics"><h2>Topics</h2>
+          <ul>{TOPICS.map((t) => <li key={t.slug}><Link href={`/topics/${t.slug}`}>{t.name}</Link></li>)}</ul>
+        </nav>
+        <nav aria-label="Site"><h2>Site</h2>
+          <ul>
+            <li><Link href="/about">About</Link></li><li><Link href="/contact">Contact</Link></li>
+            <li><Link href="/privacy">Privacy</Link></li><li><Link href="/write">Write for us</Link></li>
+            <li><a href="/rss.xml">RSS</a></li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );

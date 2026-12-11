@@ -1,35 +1,25 @@
-import Link from 'next/link';
-import { ArticleRow } from '@/components/ArticleRow';
-import { fmtDate, getPublished } from '@/lib/articles';
+import { LatestFeed, PromiseStrip, Story, TopicSection, WriteBand } from '@/components/stories';
+import { getPublished } from '@/lib/articles';
+import { buildHome } from '@/lib/home';
+import { SITE } from '@/lib/site';
 
 export const revalidate = 3600;
 
 export default async function Home() {
-  const [lead, ...rest] = await getPublished();
-  if (!lead) return <p>No articles yet.</p>;
-  const side = rest.slice(0, 3);
-  const latest = rest.slice(3);
+  const h = buildHome(await getPublished(60));
+  if (!h.lead) return (<><h1 className="page-title">{SITE.name}</h1><p>{SITE.tagline} First articles coming soon.</p><WriteBand /></>);
   return (
     <>
-      <section className="stories">
-        <div className="lead">
-          <Link className="tag" href={`/topics/${lead.topicSlug}`}>{lead.topicSlug}</Link>
-          <h1><Link href={`/articles/${lead.slug}`}>{lead.title}</Link></h1>
-          <p>{lead.summary}</p>
-          <span className="meta">{fmtDate(lead.publishedAt)}</span>
-          {lead.heroUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={lead.heroUrl} alt={lead.heroAlt} width={lead.heroW ?? 1600} height={lead.heroH ?? 900} decoding="async" fetchPriority="high" />}
+      <section className={`hero${h.latest.length ? '' : ' hero-solo'}`} aria-label="Top stories">
+        <div className="hero-main">
+          <Story a={h.lead} size="lead" />
+          {h.secondary.length > 0 && <div className="hero-secondary">{h.secondary.map((a) => <Story key={a.id} a={a} size="secondary" />)}</div>}
         </div>
-        <div className="side">
-          {side.map((s) => (
-            <div key={s.id}>
-              <Link className="tag" href={`/topics/${s.topicSlug}`}>{s.topicSlug}</Link>
-              <h3><Link href={`/articles/${s.slug}`}>{s.title}</Link></h3>
-              <span className="meta">{fmtDate(s.publishedAt)}</span>
-            </div>
-          ))}
-        </div>
+        {h.latest.length > 0 && <LatestFeed items={h.latest} />}
       </section>
-      {latest.length > 0 && <><div className="section-title">Latest</div>{latest.map((a) => <ArticleRow key={a.id} a={a} />)}</>}
+      <PromiseStrip />
+      {h.topics.length > 0 && <div className="topic-grid">{h.topics.map((t) => <TopicSection key={t.slug} t={t} />)}</div>}
+      <WriteBand />
     </>
   );
 }

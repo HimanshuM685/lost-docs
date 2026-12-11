@@ -2,8 +2,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { after } from 'next/server';
-import { classifyAndStore } from '@/lib/classify';
 import { articles, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { renderMarkdown } from '@/lib/markdown';
@@ -41,14 +39,13 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
     title: p.data.title, summary: p.data.summary, topicSlug: p.data.topic, bodyMd: p.data.body, ...(h.hero ?? {}), heroAlt: p.data.heroAlt,
     status: submit ? ('pending' as const) : ('draft' as const), submittedAt: submit ? new Date() : null, reviewNote: null, aiReview: null, aiReviewedAt: null, updatedAt: new Date(),
   };
-  let savedId = prev?.id;
   try {
     if (prev) {
       // Status in the WHERE: an owner approving at the same moment wins and this edit matches nothing.
       const upd = await db.update(articles).set(values).where(and(eq(articles.id, prev.id), eq(articles.authorId, u.id), inArray(articles.status, ['draft', 'pending', 'rejected']))).returning({ id: articles.id });
       if (!upd.length) { if (h.hero) await removeBlob(h.hero.heroUrl); return { error: 'This article was just reviewed and can no longer be edited.' }; }
     } else {
-      [{ id: savedId }] = await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false }).returning({ id: articles.id });
+      await db.insert(articles).values({ ...values, slug: `${slugify(p.data.title)}-${suffix()}`, authorId: u.id, isOwnerPost: false });
     }
   } catch (e) {
     console.error('submission save failed', e);
@@ -57,7 +54,6 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   }
   if (h.hero && prev?.heroUrl) await removeBlob(prev.heroUrl); // only after the DB points at the new image
 
-  if (submit && savedId) after(() => classifyAndStore(savedId).catch(() => null));
   await audit(submit ? 'submission_submit' : 'submission_draft', p.data.title, u.id);
   revalidatePath('/account');
   redirect(h.note ? `/account?note=${h.note}` : '/account');

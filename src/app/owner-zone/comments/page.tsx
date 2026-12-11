@@ -1,38 +1,66 @@
-import Link from 'next/link';
 import { desc, eq, sql } from 'drizzle-orm';
 import { articles, commentReports, comments, db, profiles } from '@/db/client';
+import { Badge, EmptyState, PageHeader, Pager, Tabs } from '@/components/admin';
+import { ConfirmButton } from '@/components/admin-confirm';
+import { pageInfo } from '@/lib/paginate';
 import { ownerBase, requireOwner } from '@/lib/session';
+import { timeAgo } from '@/lib/time';
 import { setCommentStatus } from '../actions';
 
-export default async function Comments({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
+const PER = 30;
+const TABS = ['all', 'reported', 'hidden'] as const;
+
+export default async function Comments({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
   await requireOwner();
-  const reportedOnly = (await searchParams).filter === 'reported';
+  const sp = await searchParams;
+  const tab = TABS.find((t) => t === sp.tab) ?? 'all';
+  const b = ownerBase();
   const reports = db.select({
     commentId: commentReports.commentId,
     n: sql<number>`count(*)::int`.as('n'),
     reasons: sql<string>`string_agg(distinct ${commentReports.reason}, ', ')`.as('reasons'),
   }).from(commentReports).groupBy(commentReports.commentId).as('reports');
-  const q = db.select({
-    id: comments.id, body: comments.body, status: comments.status, parentId: comments.parentId,
-    who: sql<string>`coalesce(${profiles.displayName}, ${profiles.name})`, email: profiles.email, title: articles.title,
-    n: sql<number>`coalesce(${reports.n}, 0)`, reasons: reports.reasons,
+  const reportsN = sql<number>`coalesce(${reports.n}, 0)`;
+  const base = () => db.select({ n: sql<number>`count(*)::int` }).from(comments).leftJoin(reports, eq(reports.commentId, comments.id));
+  const cond = tab === 'reported' ? sql`coalesce(${reports.n}, 0) > 0` : tab === 'hidden' ? eq(comments.status, 'hidden') : undefined;
+
+  const [[all], [rep], [hid], [{ n: total }]] = await Promise.all([
+    base(), base().where(sql`coalesce(${reports.n}, 0) > 0`), base().where(eq(comments.status, 'hidden')), base().where(cond),
+  ]);
+  const pg = pageInfo(total, sp.page, PER);
+  const rows = await db.select({
+    id: comments.id, body: comments.body, status: comments.status, parentId: comments.parentId, at: comments.createdAt,
+    who: sql<string>`coalesce(${profiles.displayName}, ${profiles.name})`, email: profiles.email, title: articles.title, slug: articles.slug,
+    n: reportsN, reasons: reports.reasons,
   }).from(comments).innerJoin(articles, eq(articles.id, comments.articleId)).leftJoin(profiles, eq(profiles.userId, comments.userId))
-    .leftJoin(reports, eq(reports.commentId, comments.id));
-  const rows = await (reportedOnly ? q.where(sql`coalesce(${reports.n}, 0) > 0`) : q).orderBy(desc(sql`coalesce(${reports.n}, 0)`), desc(comments.createdAt)).limit(100);
-  const b = ownerBase();
+    .leftJoin(reports, eq(reports.commentId, comments.id)).where(cond).orderBy(desc(reportsN), desc(comments.createdAt)).limit(PER).offset(pg.offset);
+
   return (
     <>
-      <h1>Comments</h1>
-      <p><Link href={`${b}/comments`}>All</Link> | <Link href={`${b}/comments?filter=reported`}>Reported</Link></p>
-      <table><thead><tr><th>Article</th><th>Who</th><th>Comment</th><th>Reports</th><th>Status</th><th></th></tr></thead>
-        <tbody>{rows.map((r) => (
-          <tr key={r.id}><td>{r.title}{r.parentId ? <><br /><small>(reply)</small></> : null}</td><td>{r.who}<br />{r.email}</td>
-            <td style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{r.body}</td>
-            <td>{Number(r.n) > 0 ? <>{Number(r.n)}<br /><small>{r.reasons}</small></> : '0'}</td><td>{r.status}</td>
-            <td><form action={setCommentStatus} style={{ display: 'flex', gap: 4 }}><input type="hidden" name="id" value={r.id} />
-              <button name="op" value={r.status === 'visible' ? 'hide' : 'show'} className="ghost">{r.status === 'visible' ? 'Hide' : 'Restore'}</button>
-              <button name="op" value="delete" className="ghost">Delete</button></form></td></tr>
-        ))}</tbody></table>
+      <PageHeader title="Comments" sub="Reported comments are listed first. Three distinct reports hide a comment automatically." />
+      <Tabs items={[
+        { href: `${b}/comments`, label: 'All', count: all.n, active: tab === 'all' },
+        { href: `${b}/comments?tab=reported`, label: 'Reported', count: rep.n, active: tab === 'reported' },
+        { href: `${b}/comments?tab=hidden`, label: 'Hidden', count: hid.n, active: tab === 'hidden' },
+      ]} />
+      {rows.length === 0 ? <EmptyState title="No comments here" text={tab === 'reported' ? 'Nothing has been reported.' : undefined} /> : (
+        <div className="adm-table-wrap"><table className="adm-table">
+          <thead><tr><th>Comment</th><th>Author</th><th>Article</th><th>Reports</th><th>Status</th><th></th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.id}>
+              <td className="wrap">{r.body}{r.parentId ? <><br /><span className="muted">reply</span></> : null}</td>
+              <td>{r.who}<br /><span className="muted">{r.email} · {timeAgo(r.at)}</span></td>
+              <td>{r.title}</td>
+              <td>{Number(r.n) > 0 ? <><b>{Number(r.n)}</b><br /><span className="muted">{r.reasons}</span></> : <span className="muted">0</span>}</td>
+              <td><Badge>{r.status}</Badge></td>
+              <td><form action={setCommentStatus} className="adm-actions"><input type="hidden" name="id" value={r.id} />
+                <button className="adm-btn" name="op" value={r.status === 'visible' ? 'hide' : 'show'}>{r.status === 'visible' ? 'Hide' : 'Restore'}</button>
+                <ConfirmButton message="Delete this comment for good?" name="op" value="delete">Delete</ConfirmButton></form></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      <Pager total={total} raw={sp.page} perPage={PER} base={`${b}/comments`} params={{ tab: tab === 'all' ? undefined : tab }} />
     </>
   );
 }

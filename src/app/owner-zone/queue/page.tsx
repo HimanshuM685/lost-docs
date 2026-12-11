@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { articles, db, profiles } from '@/db/client';
 import { renderMarkdown } from '@/lib/markdown';
 import { requireOwner } from '@/lib/session';
@@ -6,7 +6,7 @@ import { approve, reject } from '../actions';
 
 export default async function Queue() {
   await requireOwner();
-  const rows = await db.select({ a: articles, author: profiles.name, email: profiles.email }).from(articles)
+  const rows = await db.select({ a: articles, author: sql<string | null>`coalesce(${profiles.displayName}, ${profiles.name})`, email: profiles.email }).from(articles)
     .leftJoin(profiles, eq(profiles.userId, articles.authorId)).where(eq(articles.status, 'pending')).orderBy(asc(articles.submittedAt));
   const rendered = await Promise.all(rows.map((r) => renderMarkdown(r.a.bodyMd, { trusted: false, ads: false })));
   return (

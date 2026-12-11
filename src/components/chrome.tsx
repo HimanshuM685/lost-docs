@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { TOPICS } from '@/lib/topics';
 import { SITE } from '@/lib/site';
-import { AuthLink } from './auth-link';
+import { ThemeToggle } from './theme-toggle';
+import { UserMenu } from './user-menu';
 
 export function Masthead() {
   return (
@@ -11,7 +12,8 @@ export function Masthead() {
         <nav aria-label="Topics">
           {TOPICS.map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.name}</Link>)}
           <Link href="/search">Search</Link>
-          <AuthLink />
+          <ThemeToggle />
+          <UserMenu />
           <a className="network" href={SITE.parent}>007575.xyz</a>
         </nav>
       </div>

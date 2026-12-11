@@ -43,7 +43,7 @@ export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { 
 export async function authorOf(a: { authorId: string; isOwnerPost: boolean }) {
   if (a.isOwnerPost) return null;
   const [p] = await db.select().from(profiles).where(eq(profiles.userId, a.authorId));
-  return p?.name ?? 'Guest author';
+  return p?.displayName ?? p?.name ?? 'Guest author';
 }
 
 /** Most discussed and liked in the last 30 days: likes + 2 x visible comments. Empty until readers engage. */

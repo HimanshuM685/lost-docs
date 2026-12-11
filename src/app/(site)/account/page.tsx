@@ -1,48 +1,96 @@
 import Link from 'next/link';
-import { desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { SignOutButton } from '@/components/auth-link';
-import { articles, bookmarks, db } from '@/db/client';
+import { articles, bookmarks, comments, db, profiles, reactions } from '@/db/client';
 import { NOTES } from '@/lib/notes';
+import { initialOf } from '@/lib/profile';
 import { ownerStatus } from '@/lib/roles';
+import { SITE } from '@/lib/site';
 import { requireUser } from '@/lib/session';
+import { timeAgo } from '@/lib/time';
+import { deleteMyComment } from '../../actions/profile';
 import { deleteDraft } from '../../actions/submissions';
+import { NameForm } from './name-form';
 
-export const metadata = { title: 'Account', robots: { index: false } };
+export const metadata = { title: 'Profile', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
 export default async function Account({ searchParams }: { searchParams: Promise<{ note?: string }> }) {
   const u = await requireUser();
   const note = NOTES[(await searchParams).note ?? ''];
   const owner = ownerStatus(u);
-  const saved = await db.select({ slug: articles.slug, title: articles.title, status: articles.status })
-    .from(bookmarks).innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt));
-  const mine = await db.select().from(articles).where(eq(articles.authorId, u.id)).orderBy(desc(articles.updatedAt));
+  const [profile] = await db.select().from(profiles).where(eq(profiles.userId, u.id));
+  const name = profile?.displayName ?? u.name;
+  const [saved, mine, myComments, [likes], [published]] = await Promise.all([
+    db.select({ slug: articles.slug, title: articles.title, status: articles.status }).from(bookmarks)
+      .innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt)),
+    db.select().from(articles).where(eq(articles.authorId, u.id)).orderBy(desc(articles.updatedAt)),
+    db.select({ id: comments.id, body: comments.body, at: comments.createdAt, status: comments.status, slug: articles.slug, title: articles.title })
+      .from(comments).innerJoin(articles, eq(articles.id, comments.articleId)).where(eq(comments.userId, u.id)).orderBy(desc(comments.createdAt)).limit(50),
+    db.select({ n: count() }).from(reactions).where(and(eq(reactions.userId, u.id), eq(reactions.value, 1))),
+    db.select({ n: sql<number>`count(*)::int` }).from(articles).where(and(eq(articles.authorId, u.id), eq(articles.status, 'published'), eq(articles.isOwnerPost, false))),
+  ]);
+  const stats = [['Published', published.n], ['Comments', myComments.length], ['Saved', saved.length], ['Likes given', likes.n]] as const;
   return (
     <>
-      <h1 className="page-title">Your account</h1>
-      {note && <p className="err">{note}</p>}
-      {owner.state === 'owner' && <p><Link className="btn primary" href={owner.path}>Open editor dashboard</Link></p>}
-      {owner.state === 'misconfigured' && <p className="err">Owner access: {owner.reason}</p>}
-      <p className="meta">{u.name} · {u.email}</p>
-      <div className="engage" style={{ border: 0, padding: 0 }}><SignOutButton /> <Link className="btn primary" href="/write">Write an article</Link></div>
-      <div className="section-title">Your submissions</div>
-      {mine.length === 0 && <p>Nothing yet.</p>}
-      {mine.map((a) => (
-        <div className="row" key={a.id}>
-          <span className="status">{a.status}</span>
-          <h3>{a.status === 'published' ? <Link href={`/articles/${a.slug}`}>{a.title}</Link> : a.title}</h3>
-          {a.reviewNote && <p><b>Editor note:</b> {a.reviewNote}</p>}
-          {['draft', 'rejected'].includes(a.status) && !a.isOwnerPost && (
-            <div className="engage" style={{ border: 0, padding: 0, display: 'flex', gap: 8 }}>
-              <Link className="btn" href={`/write/${a.id}`}>Edit</Link>
-              <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><button>Delete</button></form>
-            </div>
-          )}
+      <header className="profile-head">
+        <span className="avatar lg" aria-hidden="true">
+          {u.image
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={u.image} alt="" width={72} height={72} referrerPolicy="no-referrer" />
+            : initialOf(name)}
+        </span>
+        <div>
+          <h1>{name}</h1>
+          <p className="meta">{u.email}</p>
+          <div className="profile-actions">
+            <Link className="btn primary" href="/write">Write an article</Link>
+            {owner.state === 'owner' && <Link className="btn" href={owner.path}>Editor dashboard</Link>}
+            <SignOutButton />
+          </div>
         </div>
-      ))}
-      <div className="section-title">Saved articles</div>
-      {saved.length === 0 && <p>Nothing saved yet.</p>}
-      {saved.map((s) => <div className="row" key={s.slug}><h3>{s.status === 'published' ? <Link href={`/articles/${s.slug}`}>{s.title}</Link> : s.title}</h3></div>)}
+      </header>
+      {note && <p className="err" role="alert">{note}</p>}
+      {owner.state === 'misconfigured' && <p className="err">Owner access: {owner.reason}</p>}
+
+      <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+
+      <section aria-labelledby="name-h" id="name"><div className="masthead-h"><h2 id="name-h">Display name</h2></div><NameForm current={name} /></section>
+
+      <section aria-labelledby="sub-h" id="submissions"><div className="masthead-h"><h2 id="sub-h">Your submissions</h2></div>
+        {mine.length === 0 && <p className="meta">Nothing yet. Articles you write are reviewed before they appear.</p>}
+        {mine.map((a) => (
+          <div className="row" key={a.id}>
+            <span className="status">{a.status}</span>
+            <h3>{a.status === 'published' ? <Link href={`/articles/${a.slug}`}>{a.title}</Link> : a.title}</h3>
+            {a.reviewNote && <p><b>Editor note:</b> {a.reviewNote}</p>}
+            {['draft', 'rejected'].includes(a.status) && !a.isOwnerPost && (
+              <div className="profile-actions">
+                <Link className="btn" href={`/write/${a.id}`}>Edit</Link>
+                <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><button className="btn">Delete</button></form>
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="saved-h" id="saved"><div className="masthead-h"><h2 id="saved-h">Saved articles</h2></div>
+        {saved.length === 0 && <p className="meta">Nothing saved yet. Use Save on any article.</p>}
+        {saved.map((s) => <div className="row" key={s.slug}><h3>{s.status === 'published' ? <Link href={`/articles/${s.slug}`}>{s.title}</Link> : s.title}</h3></div>)}
+      </section>
+
+      <section aria-labelledby="com-h" id="comments"><div className="masthead-h"><h2 id="com-h">Your comments</h2></div>
+        {myComments.length === 0 && <p className="meta">You have not commented yet.</p>}
+        {myComments.map((c) => (
+          <div className="row" key={c.id}>
+            <p className="c-snippet">{c.body.length > 220 ? `${c.body.slice(0, 220)}…` : c.body}</p>
+            <p className="meta">On <Link href={`/articles/${c.slug}`}>{c.title}</Link>, {timeAgo(c.at)}{c.status === 'hidden' ? ', hidden by moderators' : ''}</p>
+            <form action={deleteMyComment}><input type="hidden" name="id" value={c.id} /><button className="btn">Delete comment</button></form>
+          </div>
+        ))}
+      </section>
+
+      <p className="meta data-note">To delete your account data, email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
     </>
   );
 }

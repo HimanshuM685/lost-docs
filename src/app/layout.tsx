@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
+import { THEME_BOOT } from '@/lib/theme';
 import { SITE } from '@/lib/site';
 import './globals.css';
 
@@ -15,11 +16,13 @@ export const metadata: Metadata = {
   alternates: { canonical: './', types: { 'application/rss+xml': '/rss.xml' } },
   openGraph: { url: './', siteName: 'Lost Docs', type: 'website', images: ['/og/default'] },
   twitter: { card: 'summary_large_image' },
+  other: { 'color-scheme': 'light dark' },
 };
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${code.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${code.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
       <body>{children}</body>
     </html>
   );

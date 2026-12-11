@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { check, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean } from 'drizzle-orm/pg-core';
+import { check, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -8,6 +8,7 @@ const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 export const profiles = pgTable('profiles', {
   userId: text('user_id').primaryKey(),
   name: text('name').notNull(),
+  displayName: text('display_name'), // chosen by the user; shown instead of the Google name
   email: text('email'), // owner-only: lets the owner contact authors manually; never shown publicly
   image: text('image'),
   updatedAt: now(),
@@ -54,11 +55,19 @@ export const commentStatus = pgEnum('comment_status', ['visible', 'hidden']);
 export const comments = pgTable('comments', {
   id: serial('id').primaryKey(),
   articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),
+  parentId: integer('parent_id').references((): AnyPgColumn => comments.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull(),
   body: text('body').notNull(),
   status: commentStatus('status').notNull().default('visible'),
   createdAt: now(),
 }, (t) => [index('comments_article_idx').on(t.articleId, t.createdAt), check('comments_len', sql`char_length(${t.body}) between 1 and 2000`)]);
+
+export const commentReports = pgTable('comment_reports', {
+  commentId: integer('comment_id').notNull().references(() => comments.id, { onDelete: 'cascade' }),
+  userId: text('user_id').notNull(),
+  reason: text('reason').notNull(),
+  createdAt: now(),
+}, (t) => [primaryKey({ columns: [t.commentId, t.userId] })]);
 
 export const reactions = pgTable('reactions', {
   articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),

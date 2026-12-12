@@ -43,6 +43,13 @@
       "when": 1797029516392,
       "tag": "0005_big_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797073438540,
+      "tag": "0006_legal_corsair",
+      "breakpoints": true
     }
   ]
 }

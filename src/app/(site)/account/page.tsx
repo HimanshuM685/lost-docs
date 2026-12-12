@@ -25,8 +25,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const nx = nextNameChange(profile?.nameChangedAt);
   const [saved, mine, myComments, [likes], [published]] = await Promise.all([
     db.select({ slug: articles.slug, title: articles.title, status: articles.status }).from(bookmarks)
-      .innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt)),
-    db.select().from(articles).where(eq(articles.authorId, u.id)).orderBy(desc(articles.updatedAt)),
+      .innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt)).limit(100),
+    db.select({ id: articles.id, slug: articles.slug, title: articles.title, status: articles.status, reviewNote: articles.reviewNote, isOwnerPost: articles.isOwnerPost })
+      .from(articles).where(eq(articles.authorId, u.id)).orderBy(desc(articles.updatedAt)).limit(100),
     db.select({ id: comments.id, body: comments.body, at: comments.createdAt, status: comments.status, slug: articles.slug, title: articles.title })
       .from(comments).innerJoin(articles, eq(articles.id, comments.articleId)).where(eq(comments.userId, u.id)).orderBy(desc(comments.createdAt)).limit(50),
     db.select({ n: count() }).from(reactions).where(and(eq(reactions.userId, u.id), eq(reactions.value, 1))),

@@ -63,21 +63,21 @@ export const comments = pgTable('comments', {
   body: text('body').notNull(),
   status: commentStatus('status').notNull().default('visible'),
   createdAt: now(),
-}, (t) => [index('comments_article_idx').on(t.articleId, t.createdAt), check('comments_len', sql`char_length(${t.body}) between 1 and 2000`)]);
+}, (t) => [index('comments_article_idx').on(t.articleId, t.createdAt), index('comments_user_idx').on(t.userId), index('comments_parent_idx').on(t.parentId), check('comments_len', sql`char_length(${t.body}) between 1 and 2000`)]);
 
 export const commentReports = pgTable('comment_reports', {
   commentId: integer('comment_id').notNull().references(() => comments.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull(),
   reason: text('reason').notNull(),
   createdAt: now(),
-}, (t) => [primaryKey({ columns: [t.commentId, t.userId] })]);
+}, (t) => [primaryKey({ columns: [t.commentId, t.userId] }), index('comment_reports_user_idx').on(t.userId)]);
 
 export const reactions = pgTable('reactions', {
   articleId: integer('article_id').notNull().references(() => articles.id, { onDelete: 'cascade' }),
   userId: text('user_id').notNull(),
   value: smallint('value').notNull(),
   createdAt: now(),
-}, (t) => [primaryKey({ columns: [t.articleId, t.userId] }), check('reactions_value', sql`${t.value} in (-1, 1)`)]);
+}, (t) => [primaryKey({ columns: [t.articleId, t.userId] }), index('reactions_user_idx').on(t.userId), check('reactions_value', sql`${t.value} in (-1, 1)`)]);
 
 export const bookmarks = pgTable('bookmarks', {
   userId: text('user_id').notNull(),

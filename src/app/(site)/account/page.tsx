@@ -77,7 +77,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {['draft', 'pending', 'rejected'].includes(a.status) && !a.isOwnerPost && (
               <div className="profile-actions">
                 <Link className="btn" href={`/write/${a.id}`}>Edit</Link>
-                <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><SubmitButton className="btn" working="Deleting…">Delete</SubmitButton></form>
+                <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><SubmitButton className="btn" working="Deleting…" confirm="Delete this submission for good? This cannot be undone.">Delete</SubmitButton></form>
               </div>
             )}
           </div>

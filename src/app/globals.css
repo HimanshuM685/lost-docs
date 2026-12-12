@@ -705,7 +705,7 @@ section[aria-labelledby] > .masthead-h { margin-top: 36px; }
 .author-head .aka { margin: 4px 0 0; color: var(--muted); }
 
 /* ---------- loading + click feedback (comment panel) ---------- */
-.engage button:disabled { opacity: .6; cursor: progress; }
+.engage button:disabled, .engage button[aria-disabled='true'] { opacity: .6; cursor: progress; }
 .engage button[aria-busy='true'], .btn[aria-busy='true'] { display: inline-flex; align-items: center; gap: 8px; opacity: 1; }
 .engage .adm-spin { width: 11px; height: 11px; }
 .c-note { min-height: 1.5em; margin: 8px 0 0; font: 600 13px var(--sans); color: var(--teal); }

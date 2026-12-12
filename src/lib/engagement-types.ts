@@ -38,8 +38,9 @@ export function withMe(p: PublicData, m: MeData, error?: string): Engagement {
 export function flipReaction(e: Engagement, v: 1 | -1): Engagement {
   const next = e.mine === v ? 0 : v;
   const d = (x: 1 | -1) => (next === x ? 1 : 0) - (e.mine === x ? 1 : 0);
-  return { ...e, mine: next, likes: e.likes + d(1), dislikes: e.dislikes + d(-1), error: undefined };
+  return { ...e, mine: next, likes: Math.max(0, e.likes + d(1)), dislikes: Math.max(0, e.dislikes + d(-1)), error: undefined };
 }
 export const flipBookmark = (e: Engagement): Engagement => ({ ...e, bookmarked: !e.bookmarked, error: undefined });
 
-export const commentIds = (e: Engagement) => new Set(e.comments.flatMap((t) => [t.id, ...t.replies.map((r) => r.id)]));
+/** Ids of comments written by the signed-in reader. */
+export const myCommentIds = (e: Engagement) => new Set(e.comments.flatMap((t) => [t, ...t.replies]).filter((r) => r.mine).map((r) => r.id));

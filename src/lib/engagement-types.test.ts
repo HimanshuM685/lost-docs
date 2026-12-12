@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commentIds, flipBookmark, flipReaction, toThread, withMe, type CommentRow } from './engagement-types';
+import { flipBookmark, flipReaction, myCommentIds, toThread, withMe, type CommentRow } from './engagement-types';
 
 const row = (o: Partial<CommentRow> & { id: number }): CommentRow => ({ parentId: null, userId: 'u1', createdAt: new Date('2026-01-01'), body: 'hi', name: 'Ann', image: null, email: 'ann@x.com', ...o });
 
@@ -32,7 +32,12 @@ test('flipReaction switches, toggles off and keeps counts right', () => {
   assert.equal(flipBookmark(base).bookmarked, true);
 });
 
-test('commentIds lists threads and replies', () => {
-  const p = { likes: 0, dislikes: 0, total: 2, comments: toThread([row({ id: 1 }), row({ id: 2, parentId: 1 })], undefined) };
-  assert.deepEqual([...commentIds(withMe(p, { userId: null, mine: 0, bookmarked: false, reportedIds: [] }))].sort(), [1, 2]);
+test('flipReaction never shows a negative count when the cached count lags', () => {
+  const stale = withMe({ likes: 0, dislikes: 0, total: 0, comments: [] }, { userId: 'me', mine: 1, bookmarked: false, reportedIds: [] });
+  assert.equal(flipReaction(stale, 1).likes, 0);
+});
+
+test('myCommentIds returns only the reader\'s own threads and replies', () => {
+  const p = { likes: 0, dislikes: 0, total: 3, comments: toThread([row({ id: 1, userId: 'me' }), row({ id: 2, parentId: 1, userId: 'me' }), row({ id: 3, userId: 'x' })], undefined) };
+  assert.deepEqual([...myCommentIds(withMe(p, { userId: 'me', mine: 0, bookmarked: false, reportedIds: [] }))].sort(), [1, 2]);
 });

@@ -42,7 +42,7 @@ function imageHints(md: string): string[] {
 /** One editor for readers' submissions (mode=author) and the owner's own posts (mode=owner). */
 export function ArticleEditor({ a, topics, author, mode, guest, guidelines, action: save, backHref }: Props) {
   const owner = mode === 'owner';
-  const [state, action, pending] = useActionState(save, undefined);
+  const [state, action] = useActionState(save, undefined);
   const [slug, setSlug] = useState(a?.slug ?? '');
   const [slugTouched, setSlugTouched] = useState(!!a);
   const [title, setTitle] = useState(a?.title ?? '');

@@ -33,3 +33,13 @@ export function withMe(p: PublicData, m: MeData, error?: string): Engagement {
     comments: p.comments.map((t) => ({ ...mark(t), replies: t.replies.map(mark) })),
   };
 }
+
+/** Instant UI for a like or dislike. The server reply replaces it, or the caller restores the old state on failure. */
+export function flipReaction(e: Engagement, v: 1 | -1): Engagement {
+  const next = e.mine === v ? 0 : v;
+  const d = (x: 1 | -1) => (next === x ? 1 : 0) - (e.mine === x ? 1 : 0);
+  return { ...e, mine: next, likes: e.likes + d(1), dislikes: e.dislikes + d(-1), error: undefined };
+}
+export const flipBookmark = (e: Engagement): Engagement => ({ ...e, bookmarked: !e.bookmarked, error: undefined });
+
+export const commentIds = (e: Engagement) => new Set(e.comments.flatMap((t) => [t.id, ...t.replies.map((r) => r.id)]));

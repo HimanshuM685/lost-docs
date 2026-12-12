@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toThread, withMe, type CommentRow } from './engagement-types';
+import { commentIds, flipBookmark, flipReaction, toThread, withMe, type CommentRow } from './engagement-types';
 
 const row = (o: Partial<CommentRow> & { id: number }): CommentRow => ({ parentId: null, userId: 'u1', createdAt: new Date('2026-01-01'), body: 'hi', name: 'Ann', image: null, email: 'ann@x.com', ...o });
 
@@ -19,4 +19,20 @@ test('withMe marks own and reported comments, signed out marks nothing', () => {
   assert.ok(e.signedIn && e.comments[0].mine && !e.comments[0].replies[0].mine && e.comments[0].replies[0].reported);
   const out = withMe(p, { userId: null, mine: 0, bookmarked: false, reportedIds: [] });
   assert.ok(!out.signedIn && !out.comments[0].mine);
+});
+
+test('flipReaction switches, toggles off and keeps counts right', () => {
+  const base = withMe({ likes: 2, dislikes: 1, total: 0, comments: [] }, { userId: 'me', mine: 0, bookmarked: false, reportedIds: [] });
+  const liked = flipReaction(base, 1);
+  assert.deepEqual([liked.mine, liked.likes, liked.dislikes], [1, 3, 1]);
+  const disliked = flipReaction(liked, -1);
+  assert.deepEqual([disliked.mine, disliked.likes, disliked.dislikes], [-1, 2, 2]);
+  const off = flipReaction(disliked, -1);
+  assert.deepEqual([off.mine, off.likes, off.dislikes], [0, 2, 1]);
+  assert.equal(flipBookmark(base).bookmarked, true);
+});
+
+test('commentIds lists threads and replies', () => {
+  const p = { likes: 0, dislikes: 0, total: 2, comments: toThread([row({ id: 1 }), row({ id: 2, parentId: 1 })], undefined) };
+  assert.deepEqual([...commentIds(withMe(p, { userId: null, mine: 0, bookmarked: false, reportedIds: [] }))].sort(), [1, 2]);
 });

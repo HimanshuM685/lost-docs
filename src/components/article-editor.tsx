@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { previewMarkdown, type FormState } from '@/app/actions/submissions';
 import { HEART, LIMITS, PRINCIPLE, RULES } from '@/lib/guidelines';
 import { slugify } from '@/lib/slug';
+import { SubmitButton } from './admin-submit';
 
 type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
 type Props = {
@@ -172,8 +173,8 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
         </div>
         <div className="editor-actions">
           <button type="button" className="btn" aria-expanded={settings} onClick={() => setSettings((o) => !o)}>Settings</button>
-          <button ref={draftBtn} className="btn" name={field} value={owner ? 'keep' : 'draft'} disabled={pending}>{pending ? 'Saving…' : owner ? 'Save' : a?.status === 'pending' ? 'Withdraw to draft' : 'Save draft'}</button>
-          <button className="btn primary" name={field} value={owner ? 'published' : 'submit'} disabled={pending}>{owner ? (published ? 'Update' : 'Publish') : a?.status === 'pending' ? 'Update submission' : 'Submit for review'}</button>
+          <SubmitButton ref={draftBtn} className="btn" name={field} value={owner ? 'keep' : 'draft'} working="Saving…">{owner ? 'Save' : a?.status === 'pending' ? 'Withdraw to draft' : 'Save draft'}</SubmitButton>
+          <SubmitButton className="btn primary" name={field} value={owner ? 'published' : 'submit'} working={owner ? 'Publishing…' : 'Submitting…'}>{owner ? (published ? 'Update' : 'Publish') : a?.status === 'pending' ? 'Update submission' : 'Submit for review'}</SubmitButton>
         </div>
       </div>
 
@@ -207,7 +208,7 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
           </label>
           {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
           <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
-          {owner && published && <button className="btn" name="status" value="draft" disabled={pending}>Unpublish (back to draft)</button>}
+          {owner && published && <SubmitButton className="btn" name="status" value="draft" working="Unpublishing…">Unpublish (back to draft)</SubmitButton>}
           {guidelines && (
             <details className="guidelines">
               <summary>Writing guidelines</summary>

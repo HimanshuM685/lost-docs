@@ -9,6 +9,7 @@ import { SITE } from '@/lib/site';
 import { requireUser } from '@/lib/session';
 import { timeAgo } from '@/lib/time';
 import { deleteMyComment } from '../../actions/profile';
+import { SubmitButton } from '@/components/admin-submit';
 import { deleteDraft } from '../../actions/submissions';
 import { NameForm } from './name-form';
 
@@ -76,7 +77,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {['draft', 'pending', 'rejected'].includes(a.status) && !a.isOwnerPost && (
               <div className="profile-actions">
                 <Link className="btn" href={`/write/${a.id}`}>Edit</Link>
-                <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><button className="btn">Delete</button></form>
+                <form action={deleteDraft}><input type="hidden" name="id" value={a.id} /><SubmitButton className="btn" working="Deleting…">Delete</SubmitButton></form>
               </div>
             )}
           </div>

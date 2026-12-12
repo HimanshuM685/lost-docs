@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addComment, deleteOwnComment, react, reportComment, toggleBookmark } from '@/app/actions/engagement';
-import { withMe, type Engagement, type Reply, type Thread } from '@/lib/engagement-types';
+import { commentIds, flipBookmark, flipReaction, withMe, type Engagement, type Reply, type Thread } from '@/lib/engagement-types';
 import { initialOf } from '@/lib/profile';
 import { timeAgo } from '@/lib/time';
 import { REASON_LABEL, REPORT_REASONS } from '@/lib/thread';
@@ -12,51 +12,89 @@ function Avatar({ name, image }: { name: string; image: string | null }) {
   return image ? <img className="avatar sm" src={image} alt="" width={32} height={32} referrerPolicy="no-referrer" loading="lazy" /> : <span className="avatar sm" aria-hidden="true">{initialOf(name)}</span>;
 }
 
-type Mode = { kind: 'reply' | 'report' | 'delete'; id: number } | null;
+/** Same shape as the real panel, so nothing jumps when the data arrives. */
+function EngageSkeleton() {
+  const row = (reply = false) => (
+    <li className={`sk-row${reply ? ' sk-reply' : ''}`}>
+      <span className="sk sk-av" />
+      <div><span className="sk sk-line sk-w30" /><span className="sk sk-line" /><span className="sk sk-line sk-w70" /></div>
+    </li>
+  );
+  return (
+    <>
+      <p className="sr" role="status">Loading comments</p>
+      <div aria-hidden="true">
+        <div className="actions"><span className="sk sk-btn" /><span className="sk sk-btn" /><span className="sk sk-btn" /></div>
+        <span className="sk sk-h2" />
+        <span className="sk sk-box" />
+        <ul className="comments sk-list">{row()}{row(true)}{row()}</ul>
+      </div>
+    </>
+  );
+}
 
-function Item({ c, signedIn, root, mode, setMode, run, articleId, pending }: {
-  c: Reply; signedIn: boolean; root: Thread; mode: Mode; setMode: (m: Mode) => void; run: (f: () => Promise<Engagement>) => void; articleId: number; pending: boolean;
+/** A button that shows a spinner and a working label while its own action runs, and is locked while any action runs. */
+function Btn({ k, busy, working, children, ...p }: { k: string; busy: string | null; working?: string } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'>) {
+  const mine = busy === k;
+  return <button {...p} disabled={!!busy} aria-busy={mine}>{mine && <span className="adm-spin" aria-hidden="true" />}{mine && working ? working : children}</button>;
+}
+
+type Mode = { kind: 'reply' | 'report' | 'delete'; id: number } | null;
+type Run = (key: string, f: () => Promise<Engagement>, done?: string, opt?: Engagement) => Promise<boolean>;
+
+function Item({ c, signedIn, root, mode, setMode, run, articleId, busy, fresh }: {
+  c: Reply; signedIn: boolean; root: Thread; mode: Mode; setMode: (m: Mode) => void; run: Run; articleId: number; busy: string | null; fresh: boolean;
 }) {
   const [text, setText] = useState('');
+  const li = useRef<HTMLLIElement>(null);
   const here = (k: NonNullable<Mode>['kind']) => mode?.kind === k && mode.id === c.id;
+  const deleting = busy === `delete:${c.id}`;
+  useEffect(() => { if (fresh) li.current?.scrollIntoView({ block: 'nearest' }); }, [fresh]);
   return (
-    <li className="comment">
+    <li ref={li} className={`comment${fresh ? ' fresh' : ''}${deleting ? ' c-fading' : ''}`}>
       <Avatar name={c.name} image={c.image} />
       <div>
         <div className="c-head">
           <Link className="c-name" href={`/u/${c.userId}`}><b>{c.name}</b></Link>
           {c.badge && <span className={`badge ${c.badge}`}>{c.badge === 'owner' ? 'Owner' : 'Author'}</span>}
           <time className="meta" dateTime={c.at}>{timeAgo(new Date(c.at))}</time>
+          {deleting && <span className="meta">Deleting…</span>}
         </div>
         <p>{c.body}</p>
         {signedIn && (
           <div className="c-actions">
-            <button type="button" onClick={() => setMode(here('reply') ? null : { kind: 'reply', id: c.id })}>Reply</button>
+            <button type="button" disabled={!!busy} onClick={() => setMode(here('reply') ? null : { kind: 'reply', id: c.id })}>Reply</button>
             {c.mine
-              ? <button type="button" onClick={() => setMode(here('delete') ? null : { kind: 'delete', id: c.id })}>Delete</button>
+              ? <button type="button" disabled={!!busy} onClick={() => setMode(here('delete') ? null : { kind: 'delete', id: c.id })}>Delete</button>
               : c.reported ? <span className="meta">Reported</span>
-              : <button type="button" onClick={() => setMode(here('report') ? null : { kind: 'report', id: c.id })}>Report</button>}
+              : <button type="button" disabled={!!busy} onClick={() => setMode(here('report') ? null : { kind: 'report', id: c.id })}>Report</button>}
           </div>
         )}
         {here('delete') && (
           <div className="c-inline" role="group" aria-label="Confirm delete">
             <span>Delete this comment{root.id === c.id && root.replies.length ? ' and its replies' : ''}?</span>
-            <button type="button" disabled={pending} onClick={() => { setMode(null); run(() => deleteOwnComment(articleId, c.id)); }}>Yes, delete</button>
-            <button type="button" onClick={() => setMode(null)}>Cancel</button>
+            <Btn k={`delete:${c.id}`} busy={busy} working="Deleting…" type="button" onClick={async () => { if (await run(`delete:${c.id}`, () => deleteOwnComment(articleId, c.id), 'Comment deleted')) setMode(null); }}>Yes, delete</Btn>
+            <button type="button" disabled={!!busy} onClick={() => setMode(null)}>Cancel</button>
           </div>
         )}
         {here('report') && (
           <div className="c-inline" role="group" aria-label="Report reason">
             <span>Report as:</span>
-            {REPORT_REASONS.map((r) => <button key={r} type="button" disabled={pending} onClick={() => { setMode(null); run(() => reportComment(articleId, c.id, r)); }}>{REASON_LABEL[r]}</button>)}
-            <button type="button" onClick={() => setMode(null)}>Cancel</button>
+            {REPORT_REASONS.map((r) => (
+              <Btn key={r} k={`report:${c.id}:${r}`} busy={busy} working="Reporting…" type="button"
+                onClick={async () => { if (await run(`report:${c.id}:${r}`, () => reportComment(articleId, c.id, r), 'Reported. Thanks, the owner will review it.')) setMode(null); }}>{REASON_LABEL[r]}</Btn>
+            ))}
+            <button type="button" disabled={!!busy} onClick={() => setMode(null)}>Cancel</button>
           </div>
         )}
         {here('reply') && (
-          <form className="c-reply" onSubmit={(ev) => { ev.preventDefault(); const t = text; setText(''); setMode(null); run(() => addComment(articleId, t, c.id)); }}>
+          <form className="c-reply" onSubmit={async (ev) => {
+            ev.preventDefault();
+            if (await run(`reply:${c.id}`, () => addComment(articleId, text, c.id), 'Reply posted')) { setText(''); setMode(null); }
+          }}>
             <label className="sr" htmlFor={`r-${c.id}`}>Reply to {c.name}</label>
-            <textarea id={`r-${c.id}`} value={text} onChange={(ev) => setText(ev.target.value)} maxLength={2000} rows={3} placeholder={`Reply to ${c.name}`} required autoFocus />
-            <button disabled={pending}>Post reply</button>
+            <textarea id={`r-${c.id}`} value={text} onChange={(ev) => setText(ev.target.value)} maxLength={2000} rows={3} placeholder={`Reply to ${c.name}`} required autoFocus readOnly={!!busy} />
+            <Btn k={`reply:${c.id}`} busy={busy} working="Posting reply…">Post reply</Btn>
           </form>
         )}
       </div>
@@ -66,13 +104,17 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, pending }: {
 
 export function EngagementPanel({ articleId }: { articleId: number }) {
   const ref = useRef<HTMLElement>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [e, setE] = useState<Engagement | null>(null);
   const [near, setNear] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const [text, setText] = useState('');
   const [mode, setMode] = useState<Mode>(null);
-  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [posting, setPosting] = useState<{ text: string } | null>(null);
 
   // Load only once the panel is close to the screen, so unread articles cost nothing.
   useEffect(() => {
@@ -99,50 +141,84 @@ export function EngagementPanel({ articleId }: { articleId: number }) {
     return () => { ctl.abort(); clearTimeout(timer); };
   }, [articleId, near, tries]);
 
+  useEffect(() => () => clearTimeout(noteTimer.current), []);
+
   if (!e) {
     return (
       <section ref={ref} className="engage" aria-label="Reactions and comments" aria-busy={!failed}>
         {failed
-          ? <p className="meta">Comments could not load. <button type="button" onClick={() => setTries((n) => n + 1)}>Retry</button></p>
-          : <p className="meta">Loading…</p>}
+          ? <p className="meta">Comments could not load. <button type="button" onClick={() => { setFailed(false); setTries((n) => n + 1); }}>Retry</button></p>
+          : <EngageSkeleton />}
       </section>
     );
   }
 
-  const run = (f: () => Promise<Engagement>) => start(async () => {
-    try { setE(await f()); } catch { setE((cur) => (cur ? { ...cur, error: 'Something went wrong. Please try again.' } : cur)); }
-  });
+  const flash = (msg: string) => { setNote(msg); clearTimeout(noteTimer.current); noteTimer.current = setTimeout(() => setNote(''), 3000); };
+  /** Runs one action. `opt` shows the result at once; the server reply always replaces it. Resolves true on success. */
+  const run: Run = async (key, f, done, opt) => {
+    const prev = e;
+    setBusy(key); setNote('');
+    if (opt) setE(opt);
+    try {
+      const n = await f();
+      const before = commentIds(prev);
+      setE(n);
+      if (n.error) return false;
+      const added = [...commentIds(n)].find((id) => !before.has(id));
+      if (added != null && key.match(/^(post|reply)/)) { setFresh(added); setTimeout(() => setFresh((x) => (x === added ? null : x)), 2500); }
+      if (done) flash(done);
+      return true;
+    } catch {
+      setE({ ...prev, error: 'Something went wrong. Please try again.' });
+      return false;
+    } finally { setBusy(null); setPosting(null); }
+  };
+  const signed = e.signedIn;
+  const pendingRow = (
+    <li className="comment c-pending" aria-live="polite">
+      <span className="avatar sm" aria-hidden="true">…</span>
+      <div><div className="c-head"><b>You</b><span className="meta">Posting…</span></div><p>{posting?.text}</p></div>
+    </li>
+  );
+
   return (
-    <section ref={ref} className="engage" aria-label="Reactions and comments">
+    <section ref={ref} className="engage" aria-label="Reactions and comments" aria-busy={!!busy}>
       <div className="actions">
-        <button disabled={pending} aria-pressed={e.mine === 1} className={e.mine === 1 ? 'on' : ''} onClick={() => run(() => react(articleId, 1))}>Like {e.likes}</button>
-        <button disabled={pending} aria-pressed={e.mine === -1} className={e.mine === -1 ? 'on' : ''} onClick={() => run(() => react(articleId, -1))}>Dislike {e.dislikes}</button>
-        <button disabled={pending} aria-pressed={e.bookmarked} className={e.bookmarked ? 'on' : ''} onClick={() => run(() => toggleBookmark(articleId))}>{e.bookmarked ? 'Saved' : 'Save'}</button>
+        <Btn k="like" busy={busy} aria-pressed={e.mine === 1} className={e.mine === 1 ? 'on' : ''} onClick={() => (signed ? run('like', () => react(articleId, 1), undefined, flipReaction(e, 1)) : run('like', () => react(articleId, 1)))}>Like {e.likes}</Btn>
+        <Btn k="dislike" busy={busy} aria-pressed={e.mine === -1} className={e.mine === -1 ? 'on' : ''} onClick={() => (signed ? run('dislike', () => react(articleId, -1), undefined, flipReaction(e, -1)) : run('dislike', () => react(articleId, -1)))}>Dislike {e.dislikes}</Btn>
+        <Btn k="save" busy={busy} aria-pressed={e.bookmarked} className={e.bookmarked ? 'on' : ''} onClick={() => (signed ? run('save', () => toggleBookmark(articleId), e.bookmarked ? 'Removed from saved' : 'Saved to your profile', flipBookmark(e)) : run('save', () => toggleBookmark(articleId)))}>{e.bookmarked ? 'Saved' : 'Save'}</Btn>
       </div>
       {!e.signedIn && <p className="meta"><Link href="/login">Sign in with Google</Link> to react, save, comment and report.</p>}
       {e.error && <p className="err" role="alert">{e.error}</p>}
+      <p className="c-note" role="status">{note}</p>
       <h2>{e.total === 1 ? '1 comment' : `${e.total} comments`}</h2>
       {e.signedIn && (
-        <form className="c-new" onSubmit={(ev) => { ev.preventDefault(); const t = text; setText(''); run(() => addComment(articleId, t)); }}>
+        <form className="c-new" onSubmit={async (ev) => {
+          ev.preventDefault();
+          const t = text;
+          setPosting({ text: t });
+          if (await run('post', () => addComment(articleId, t), 'Comment posted')) setText('');
+        }}>
           <label className="sr" htmlFor="new-comment">Add a comment</label>
-          <textarea id="new-comment" value={text} onChange={(ev) => setText(ev.target.value)} maxLength={2000} rows={3} placeholder="Add a comment (plain text)" required />
-          <button disabled={pending}>Post comment</button>
+          <textarea id="new-comment" value={text} onChange={(ev) => setText(ev.target.value)} maxLength={2000} rows={3} placeholder="Add a comment (plain text)" required readOnly={!!busy} />
+          <Btn k="post" busy={busy} working="Posting…">Post comment</Btn>
         </form>
       )}
-      {e.comments.length === 0 && <p className="meta">{e.signedIn ? 'No comments yet. Start the conversation.' : 'No comments yet.'}</p>}
+      {e.comments.length === 0 && !posting && <p className="meta">{e.signedIn ? 'No comments yet. Start the conversation.' : 'No comments yet.'}</p>}
       <ul className="comments">
         {e.comments.map((c) => (
           <li key={c.id} className="thread">
             <ul className="comments one">
-              <Item c={c} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} pending={pending} />
+              <Item c={c} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} busy={busy} fresh={fresh === c.id} />
             </ul>
             {c.replies.length > 0 && (
               <ul className="comments replies">
-                {c.replies.map((r) => <Item key={r.id} c={r} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} pending={pending} />)}
+                {c.replies.map((r) => <Item key={r.id} c={r} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} busy={busy} fresh={fresh === r.id} />)}
               </ul>
             )}
           </li>
         ))}
+        {posting && <li className="thread"><ul className="comments one">{pendingRow}</ul></li>}
       </ul>
     </section>
   );

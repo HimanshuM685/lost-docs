@@ -3,7 +3,7 @@ import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { SignOutButton } from '@/components/auth-link';
 import { articles, bookmarks, comments, db, profiles, reactions } from '@/db/client';
 import { lookup, NOTES } from '@/lib/notes';
-import { initialOf } from '@/lib/profile';
+import { fmtUnlock, initialOf, nextNameChange } from '@/lib/profile';
 import { ownerStatus } from '@/lib/roles';
 import { SITE } from '@/lib/site';
 import { requireUser } from '@/lib/session';
@@ -21,6 +21,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const owner = ownerStatus(u);
   const [profile] = await db.select().from(profiles).where(eq(profiles.userId, u.id));
   const name = profile?.displayName ?? u.name;
+  const googleName = profile?.name ?? u.name;
+  const nx = nextNameChange(profile?.nameChangedAt);
   const [saved, mine, myComments, [likes], [published]] = await Promise.all([
     db.select({ slug: articles.slug, title: articles.title, status: articles.status }).from(bookmarks)
       .innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt)),
@@ -42,9 +44,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </span>
         <div>
           <h1>{name}</h1>
+          {profile?.displayName && profile.displayName !== googleName && <p className="meta">AKA {googleName} (your Google name)</p>}
           <p className="meta">{u.email}</p>
           <div className="profile-actions">
             <Link className="btn primary" href="/write">Write an article</Link>
+            <Link className="btn" href={`/u/${u.id}`}>View my public page</Link>
             {owner.state === 'owner' && <Link className="btn" href={owner.path}>Editor dashboard</Link>}
             <SignOutButton />
           </div>
@@ -58,10 +62,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       </nav>
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
-      <section aria-labelledby="name-h" id="name"><div className="masthead-h"><h2 id="name-h">Display name</h2></div><NameForm current={name} /></section>
+      <section aria-labelledby="name-h" id="name"><div className="masthead-h"><h2 id="name-h">Display name</h2></div><NameForm current={name} google={googleName} custom={!!profile?.displayName} lockedUntil={nx.unlocksAt ? fmtUnlock(nx.unlocksAt) : null} /></section>
 
       <section aria-labelledby="sub-h" id="submissions"><div className="masthead-h"><h2 id="sub-h">Your submissions</h2></div>
-        {mine.length === 0 && <p className="meta">Nothing yet. Articles you write are reviewed before they appear.</p>}
+        {mine.length === 0 && <p className="meta">Nothing yet. Articles you write are reviewed before they appear. <Link href="/write-for-us">Read the writing guide</Link>.</p>}
         {mine.map((a) => (
           <div className="row" key={a.id}>
             <span className="status">{a.status}</span>

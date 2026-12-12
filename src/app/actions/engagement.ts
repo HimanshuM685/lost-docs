@@ -6,7 +6,7 @@ import { audit, userOrNull } from '@/lib/session';
 import { buildThread, REPORT_REASONS, shouldAutoHide } from '@/lib/thread';
 import { commentInput } from '@/lib/validate';
 
-export type Reply = { id: number; name: string; image: string | null; body: string; at: string; mine: boolean; badge: 'owner' | 'author' | null; reported: boolean };
+export type Reply = { id: number; userId: string; name: string; image: string | null; body: string; at: string; mine: boolean; badge: 'owner' | 'author' | null; reported: boolean };
 export type Thread = Reply & { replies: Reply[] };
 export type Engagement = {
   signedIn: boolean; likes: number; dislikes: number; mine: -1 | 0 | 1; bookmarked: boolean;
@@ -37,7 +37,7 @@ async function state(articleId: number, userId?: string, error?: string): Promis
   }
   const oe = ownerEmail();
   const view = (r: (typeof rows)[number]): Reply => ({
-    id: r.id, name: r.name ?? 'Reader', image: r.image ?? null, body: r.body, at: r.createdAt.toISOString(), mine: r.userId === userId,
+    id: r.id, userId: r.userId, name: r.name ?? 'Reader', image: r.image ?? null, body: r.body, at: r.createdAt.toISOString(), mine: r.userId === userId,
     badge: oe && r.email?.toLowerCase() === oe ? 'owner' : art && !art.isOwnerPost && r.userId === art.authorId ? 'author' : null,
     reported: reportedByMe.has(r.id),
   });

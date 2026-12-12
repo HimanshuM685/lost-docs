@@ -2,7 +2,8 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { articles, db } from '@/db/client';
 import { versionIs, versionSql } from './article-version';
-import { PRINCIPLE, RULES, RULE_IDS } from './guidelines';
+import { describeMetrics, articleMetrics } from './metrics';
+import { PLACEMENT, PRINCIPLE, RULES, RULE_IDS } from './guidelines';
 import { TOPICS } from './topics';
 
 const slugs = TOPICS.map((t) => t.slug) as [string, ...string[]];
@@ -15,7 +16,10 @@ export const review = z.object({
   newCategory: cap(40).nullable(),
   reason: cap(500),
   notes: z.array(z.object({ rule: z.enum(RULE_IDS), quote: cap(300), why: cap(400) })).max(8),
-  draftFeedback: cap(1000), // the owner's note input holds 1000
+  tech: z.enum(['solid', 'thin', 'none']).default('solid'),
+  // Drafts for the owner's note inputs (which hold 1000). Empty when the article is fine. Older stored reviews lack them.
+  rewriteNote: cap(1000).default(''),
+  rejectNote: cap(600).default(''),
 });
 export type Review = z.infer<typeof review>;
 export type Classified = { ok: true; review: Review } | { ok: false; why: 'nokey' | 'failed' };
@@ -23,6 +27,7 @@ export type Classified = { ok: true; review: Review } | { ok: false; why: 'nokey
 const MAX_BODY = 20_000;
 
 export function buildPrompt(a: { title: string; summary: string; body: string }) {
+  const facts = describeMetrics(articleMetrics(a.body));
   const topics = TOPICS.map((t) => `- ${t.slug}: ${t.blurb}`).join('\n');
   const rules = RULES.map((r) => `${r.id} ${r.title}: ${r.text}`).join('\n');
   return `You help the owner of a technical documentation site with a personal touch to check one submission. You only give information. The owner makes every approve, reject or rewrite decision, so never recommend one of those.
@@ -31,13 +36,18 @@ Principle: ${PRINCIPLE}
 Categories (slug: description):
 ${topics}
 
+Facts measured from the text (trust these over your impression): ${facts}
+
 Tell the owner:
-- fit: "good" if one category clearly fits, "partial" if it only loosely fits, "none" if no category fits (for example the article is about nature or cooking).
-- category: the best matching slug, or null when fit is "none".
-- newCategory: when fit is "none", a short name (1-3 words) for the category it would belong to, otherwise null.
+- tech: "solid" if real code, commands, configs or technical steps carry the article; "thin" if there is some real tech but the story is the main thing; "none" if there is no technical content at all (opinion, venting, advice-seeking, discussion).
+- fit: "good" if one category clearly fits, "partial" if it only loosely fits, "none" if no category fits (for example the article is about nature or cooking, or tech is "none").
+- category: the best matching slug, or null when fit is "none". Use "stories" when tech is "thin". The site must not become a social or discussion space.
+- newCategory: when fit is "none" and the article is a real topic outside our categories, a short name (1-3 words) for it, otherwise null.
 - reason: one or two plain sentences on why. Do not give percentages or scores.
 - notes: guideline points worth the owner's attention. Quote the exact text (max 200 chars) and say why. Only include points that are really present; an empty list is fine and common.
-- draftFeedback: optional 2-4 kind sentences the owner could send the author if they decide to ask for changes. Empty if nothing needs changing.
+- rewriteNote: only when the article does not fit well or tech is not "solid". 2-4 kind, specific sentences addressed to the author: what technical content to add, what personal or social parts to trim, or that it would suit Stories if kept short. The owner may send it as a change request. Empty string if nothing needs changing.
+- rejectNote: only when tech is "none" or the article clearly breaks R3-R7 or R10. 1-3 polite sentences addressed to the author explaining that it is not a fit for the site and why. Empty string otherwise.
+Both notes are drafts for the owner to edit. Where it belongs: ${PLACEMENT.map((p) => `${p.tech} -> ${p.where}`).join('; ')}.
 
 Guidelines:
 ${rules}
@@ -86,11 +96,13 @@ const schema = {
     fit: { type: 'STRING', enum: ['good', 'partial', 'none'] },
     category: { type: 'STRING', enum: slugs, nullable: true },
     newCategory: { type: 'STRING', nullable: true },
+    tech: { type: 'STRING', enum: ['solid', 'thin', 'none'] },
     reason: { type: 'STRING' },
     notes: { type: 'ARRAY', items: { type: 'OBJECT', properties: { rule: { type: 'STRING', enum: RULE_IDS }, quote: { type: 'STRING' }, why: { type: 'STRING' } }, required: ['rule', 'quote', 'why'] } },
-    draftFeedback: { type: 'STRING' },
+    rewriteNote: { type: 'STRING' },
+    rejectNote: { type: 'STRING' },
   },
-  required: ['fit', 'category', 'newCategory', 'reason', 'notes', 'draftFeedback'],
+  required: ['fit', 'tech', 'category', 'newCategory', 'reason', 'notes', 'rewriteNote', 'rejectNote'],
 };
 
 /**

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { previewMarkdown, type FormState } from '@/app/actions/submissions';
-import { PRINCIPLE, RULES } from '@/lib/guidelines';
+import { LIMITS, PRINCIPLE, RULES, STARTER_TEMPLATE } from '@/lib/guidelines';
 import { slugify } from '@/lib/slug';
 
 type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
@@ -23,8 +23,20 @@ const TOOLS: { label: string; title: string; wrap?: [string, string, string]; li
   { label: 'Code block', title: 'Code block', wrap: ['\n```\n', '\n```\n', 'code'] },
   { label: 'Quote', title: 'Quote', line: '> ' },
   { label: 'List', title: 'Bulleted list', line: '- ' },
-  { label: 'Image', title: 'Image link', wrap: ['![', '](https://)', 'alt text'] },
+  { label: 'Image', title: 'Image (link to an image you host, e.g. on Imgur)', wrap: ['![', '](https://i.imgur.com/your-image.png)', 'describe the image'] },
 ];
+
+/** Problems with image links that would show up broken or be dropped. Pure so it is cheap to run on every keystroke. */
+function imageHints(md: string): string[] {
+  const out: string[] = [];
+  const imgs = [...md.matchAll(/!\[([^\]]*)\]\(\s*([^)\s]*)/g)];
+  if (imgs.some((m) => /^https?:\/\/(www\.)?imgur\.com\//i.test(m[2])))
+    out.push('That Imgur link is a page link. Right-click the image, choose Copy image address, and use the direct link (it starts with i.imgur.com).');
+  if (imgs.some((m) => /^http:\/\//i.test(m[2]))) out.push('An image uses http. Use an https link, or it will be removed.');
+  if (imgs.some((m) => /^i\.imgur\.com\/your-image/i.test(m[2].replace(/^https?:\/\//, '')))) out.push('Replace the placeholder image link (your-image.png) with your own.');
+  if (imgs.some((m) => !m[1].trim())) out.push('Add a short description to every image (the text inside the square brackets).');
+  return out;
+}
 
 /** One editor for readers' submissions (mode=author) and the owner's own posts (mode=owner). */
 export function ArticleEditor({ a, topics, author, mode, guest, guidelines, action: save, backHref }: Props) {
@@ -50,6 +62,7 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
 
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
   const mins = Math.max(1, Math.round(words / 230));
+  const hints = imageHints(body);
   const topicName = topics.find((t) => t.slug === topic)?.name ?? topic;
 
   // Preview: debounced server render, only while a preview is visible.
@@ -179,6 +192,8 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
             {TOOLS.map((t) => <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => edit(t)}>{t.label}</button>)}
           </div>
           <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder={owner ? 'Write in Markdown. Raw HTML is allowed for you.' : 'Write in Markdown. HTML is removed.'} maxLength={60000} required aria-label="Body (Markdown)" />
+          {hints.map((h) => <p key={h} className="editor-hint" role="status">{h}</p>)}
+          {!owner && !body.trim() && <p className="editor-hint"><button type="button" className="btn" onClick={() => { setBody(STARTER_TEMPLATE); setDirty(true); }}>Start from the template</button> A short outline that follows the writing guide.</p>}
           <p className="editor-count">{words} words · {mins} min read · {body.length.toLocaleString()}/60,000</p>
         </div>
         <div className="editor-pane">{preview}</div>
@@ -189,7 +204,7 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
           <label>Topic<select name="topic" value={topic} onChange={(e) => touch(setTopic)(e.target.value)}>{topics.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select></label>
           <label>Hero image
             <input name="hero" type="file" accept="image/png,image/jpeg,image/webp" onChange={onHero} />
-            <small>PNG, JPEG or WebP under 3.5 MB. Converted to a small WebP.</small>
+            <small>The headline image is the only image we host. PNG, JPEG or WebP under {LIMITS.heroMb} MB, converted to a small WebP.</small>
           </label>
           {heroSrc && <>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="editor-hero" src={heroSrc} alt="" /></>}
           <label>Hero alt text<input name="heroAlt" value={alt} onChange={(e) => touch(setAlt)(e.target.value)} maxLength={200} /></label>
@@ -198,7 +213,9 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
             <details className="guidelines">
               <summary>Writing guidelines</summary>
               <p>{PRINCIPLE}</p>
+              <p><b>Images inside the article:</b> we do not host these. Upload them to Imgur (or any public host) and paste the https link with the Image button. <Link href="/write-for-us#images">How</Link></p>
               <ol>{RULES.map((r) => <li key={r.id}><b>{r.title}.</b> {r.text}</li>)}</ol>
+              <p><Link href="/write-for-us">Read the full writing guide</Link></p>
             </details>
           )}
           {!owner && <p className="meta">Drafts are private. Submitted articles are reviewed before they appear. Only things you actually built or ran, please.</p>}

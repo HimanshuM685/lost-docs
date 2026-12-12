@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { addComment, deleteOwnComment, loadEngagement, react, reportComment, toggleBookmark, type Engagement, type Reply, type Thread } from '@/app/actions/engagement';
 import { initialOf } from '@/lib/profile';
 import { timeAgo } from '@/lib/time';
-import { REPORT_REASONS } from '@/lib/thread';
+import { REASON_LABEL, REPORT_REASONS } from '@/lib/thread';
 
 function Avatar({ name, image }: { name: string; image: string | null }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -23,7 +23,7 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, pending }: {
       <Avatar name={c.name} image={c.image} />
       <div>
         <div className="c-head">
-          <b>{c.name}</b>
+          <Link className="c-name" href={`/u/${c.userId}`}><b>{c.name}</b></Link>
           {c.badge && <span className={`badge ${c.badge}`}>{c.badge === 'owner' ? 'Owner' : 'Author'}</span>}
           <time className="meta" dateTime={c.at}>{timeAgo(new Date(c.at))}</time>
         </div>
@@ -47,7 +47,7 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, pending }: {
         {here('report') && (
           <div className="c-inline" role="group" aria-label="Report reason">
             <span>Report as:</span>
-            {REPORT_REASONS.map((r) => <button key={r} type="button" disabled={pending} onClick={() => { setMode(null); run(() => reportComment(articleId, c.id, r)); }}>{r}</button>)}
+            {REPORT_REASONS.map((r) => <button key={r} type="button" disabled={pending} onClick={() => { setMode(null); run(() => reportComment(articleId, c.id, r)); }}>{REASON_LABEL[r]}</button>)}
             <button type="button" onClick={() => setMode(null)}>Cancel</button>
           </div>
         )}

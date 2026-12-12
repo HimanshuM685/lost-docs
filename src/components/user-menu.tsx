@@ -61,6 +61,7 @@ export function UserMenu() {
           <Link role="menuitem" href="/account#saved" onClick={close}>Bookmarks</Link>
           <Link role="menuitem" href="/account#comments" onClick={close}>Your comments</Link>
           <Link role="menuitem" href="/write" onClick={close}>Write an article</Link>
+          <Link role="menuitem" href="/write-for-us" onClick={close}>Writing guide</Link>
           <button role="menuitem" type="button" onClick={() => authClient.signOut().then(() => { window.location.href = '/'; })}>Sign out</button>
         </div>
       )}

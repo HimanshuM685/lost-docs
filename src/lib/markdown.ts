@@ -1,5 +1,5 @@
 import rehypeShiki from '@shikijs/rehype';
-import rehypeSanitize from 'rehype-sanitize';
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
@@ -34,6 +34,26 @@ function rehypeUgcLinks() {
 }
 
 /**
+ * Image policy: we only store the hero image (see images.ts). Images inside an article are links to a host the author
+ * controls. For reader content: https only, lazy, and no referrer so that host does not learn which article was read.
+ */
+function rehypeImages() {
+  return (tree: Root) => {
+    const walk = (n: any) => {
+      if (n.type === 'element' && n.tagName === 'img') {
+        const src = String(n.properties?.src ?? '');
+        const { src: _drop, ...rest } = n.properties ?? {};
+        n.properties = { ...rest, ...(/^https:\/\//i.test(src) ? { src } : {}), loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer' };
+      }
+      (n.children ?? []).forEach(walk);
+    };
+    walk(tree);
+  };
+}
+
+const schema = { ...defaultSchema, protocols: { ...defaultSchema.protocols, src: ['https'] } };
+
+/**
  * trusted=true  : owner content, raw HTML allowed (callouts).
  * trusted=false : reader content, raw HTML dropped and output sanitized.
  */
@@ -43,7 +63,7 @@ export async function renderMarkdown(md: string, { trusted = false, ads = true }
     for (const n of tree.children) if (n.type === 'element' && n.tagName === 'h2') headings.push({ id: String(n.properties.id), text: text(n) });
   };
   const p = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: trusted });
-  if (!trusted) p.use(rehypeSanitize).use(rehypeUgcLinks);
+  if (!trusted) p.use(rehypeSanitize, schema).use(rehypeUgcLinks).use(rehypeImages);
   p.use(rehypeSlug).use(collect).use(rehypeShiki, { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false });
   if (ads) p.use(rehypeAd);
   return { html: String(await p.use(rehypeStringify, { allowDangerousHtml: trusted }).process(md)), headings };

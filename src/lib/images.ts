@@ -5,6 +5,8 @@ import { articles, db } from '@/db/client';
 import { encodeHero, isOurBlob } from './image-core';
 import { canUse, recordUse, type Limit } from './ratelimit';
 
+// Policy: the hero image is the ONLY thing we store in Blob. Images inside articles are links to a host the author
+// controls (see /write-for-us and rehypeImages in markdown.ts). Do not add body-image uploads here.
 export const MAX_INPUT = 3_500_000; // Vercel Functions cap request bodies at 4.5 MB (form text shares it)
 export const MAX_STORE_BYTES = 800_000_000; // stay under Hobby's 1 GB
 export const GLOBAL_PER_DAY = 100;

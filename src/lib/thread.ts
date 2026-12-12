@@ -24,7 +24,8 @@ export function buildThread<T extends FlatComment>(rows: T[]): Threaded<T>[] {
 }
 
 export const REPORT_HIDE_AT = 3;
-export const REPORT_REASONS = ['spam', 'abuse', 'off-topic', 'other'] as const;
+export const REPORT_REASONS = ['spam', 'abuse', 'off-topic', 'username', 'other'] as const;
+export const REASON_LABEL: Record<(typeof REPORT_REASONS)[number], string> = { spam: 'Spam', abuse: 'Abuse', 'off-topic': 'Off-topic', username: 'Inappropriate username', other: 'Other' };
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /** True when a comment should be hidden automatically pending owner review. */

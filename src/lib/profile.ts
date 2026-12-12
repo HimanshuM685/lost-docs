@@ -14,6 +14,8 @@ export function checkDisplayName(raw: unknown, opts: { isOwner: boolean; ownerNa
   if (!parsed.success) return { ok: false, error: 'Use 2 to 40 characters.' };
   const name = parsed.data;
   if (!NAME_RE.test(name)) return { ok: false, error: 'Use letters, numbers, spaces and . \' - _ only.' };
+  // Names are not a place for links, emails or promotion; and a number alone is not a name.
+  if (/(https?:|:\/\/|www\.|@|\.(com|net|org|io|dev|xyz|app|co|me|in|ai|gg|ly)\b)/i.test(name) || /^[\p{N} ._'’-]+$/u.test(name)) return { ok: false, error: 'A name cannot be a link, an email address or only numbers.' };
   if (!opts.isOwner) {
     const key = squash(name);
     if (RESERVED.some((r) => key === squash(r)) || key === squash(opts.ownerName))
@@ -23,3 +25,14 @@ export function checkDisplayName(raw: unknown, opts: { isOwner: boolean; ownerNa
 }
 
 export const initialOf = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
+
+export const NAME_CHANGE_DAYS = 30;
+
+/** One chosen-name change per 30 days. `unlocksAt` is when the next change is allowed (null when allowed now). */
+export function nextNameChange(lastChangedAt: Date | null | undefined, now = new Date()): { allowed: boolean; unlocksAt: Date | null } {
+  if (!lastChangedAt) return { allowed: true, unlocksAt: null };
+  const unlocksAt = new Date(lastChangedAt.getTime() + NAME_CHANGE_DAYS * 86_400_000);
+  return unlocksAt.getTime() <= now.getTime() ? { allowed: true, unlocksAt: null } : { allowed: false, unlocksAt };
+}
+
+export const fmtUnlock = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

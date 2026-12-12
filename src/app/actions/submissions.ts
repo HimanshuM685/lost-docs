@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { articles, db, topics } from '@/db/client';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { renderMarkdown } from '@/lib/markdown';
+import { LIMITS } from '@/lib/guidelines';
 import { allow } from '@/lib/ratelimit';
 import { AUTHOR_EDITABLE, positiveInt } from '@/lib/review';
 import { audit, userOrNull } from '@/lib/session';
@@ -18,11 +19,11 @@ export async function saveSubmission(_: FormState, fd: FormData): Promise<FormSt
   if (!u) redirect('/login');
   if (!u.emailVerified) return { error: 'Verify your email with your sign-in provider before submitting.' };
   const submit = fd.get('intent') === 'submit';
-  if (!(await allow(u.id, submit ? 'submit' : 'draft', submit ? 5 : 30, 86400))) return { error: 'Daily limit reached. Try tomorrow.' };
+  if (!(await allow(u.id, submit ? 'submit' : 'draft', submit ? LIMITS.submissionsPerDay : 30, 86400))) return { error: 'Daily limit reached. Try tomorrow.' };
 
   const p = articleInput.safeParse({ title: fd.get('title'), summary: fd.get('summary'), topic: fd.get('topic'), body: fd.get('body'), heroAlt: fd.get('heroAlt') ?? '' });
   if (!p.success) return { error: 'Check the fields: title 3-140, summary 10-240 characters, body up to 60,000.' };
-  if (submit && p.data.body.trim().length < 300) return { error: 'Write at least 300 characters before submitting.' };
+  if (submit && p.data.body.trim().length < LIMITS.minChars) return { error: `Write at least ${LIMITS.minChars} characters before submitting.` };
   if (!(await db.select().from(topics).where(eq(topics.slug, p.data.topic))).length) return { error: 'Pick a topic.' };
 
   const rawId = String(fd.get('id') ?? '');

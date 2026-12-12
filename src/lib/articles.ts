@@ -57,3 +57,7 @@ export async function getPopular(limit = 5) {
     .orderBy(desc(score), desc(articles.publishedAt)).limit(limit);
   return rows.filter((r) => r.score > 0);
 }
+
+/** Published articles by one author (reader or owner), newest first. */
+export const byAuthor = (authorId: string, limit = 50) =>
+  db.select(cols).from(articles).where(and(live, eq(articles.authorId, authorId))).orderBy(desc(articles.publishedAt)).limit(limit);

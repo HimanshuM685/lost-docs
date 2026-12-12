@@ -38,3 +38,20 @@ test('theme cycle and parse', () => {
   assert.equal(parseTheme('purple'), 'auto');
   assert.equal(parseTheme(null), 'auto');
 });
+
+test('nextNameChange: free when never changed, locked for 30 days after', async () => {
+  const { nextNameChange } = await import('./profile');
+  const now = new Date('2026-12-20T00:00:00Z');
+  assert.deepEqual(nextNameChange(null, now), { allowed: true, unlocksAt: null });
+  const recent = nextNameChange(new Date('2026-12-01T00:00:00Z'), now);
+  assert.equal(recent.allowed, false);
+  assert.equal(recent.unlocksAt?.toISOString(), '2026-12-31T00:00:00.000Z');
+  assert.equal(nextNameChange(new Date('2026-11-20T00:00:00Z'), now).allowed, true);
+});
+
+test('checkDisplayName rejects links, emails and number-only names', async () => {
+  const { checkDisplayName } = await import('./profile');
+  const o = { isOwner: false, ownerName: 'Someone Else' };
+  for (const bad of ['check my.com', 'www.spam', 'https://x', 'a@b.co', '12345', 'x']) assert.equal(checkDisplayName(bad, o).ok, false, bad);
+  for (const good of ['Ada Lovelace', 'node_fan', "O'Neil", 'Priya 2']) assert.equal(checkDisplayName(good, o).ok, true, good);
+});

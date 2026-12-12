@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { check, jsonb, customType, index, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, jsonb, customType, index, uniqueIndex, integer, pgEnum, pgTable, primaryKey, serial, smallint, text, timestamp, boolean, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 const now = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -11,8 +11,9 @@ export const profiles = pgTable('profiles', {
   displayName: text('display_name'), // chosen by the user; shown instead of the Google name
   email: text('email'), // owner-only: lets the owner contact authors manually; never shown publicly
   image: text('image'),
+  nameChangedAt: timestamp('name_changed_at', { withTimezone: true }), // last time the user (or the owner) changed the chosen name; 30-day lock
   updatedAt: now(),
-});
+}, (t) => [uniqueIndex('profiles_display_name_lower_idx').on(sql`lower(${t.displayName})`)]);
 
 export const topics = pgTable('topics', {
   slug: text('slug').primaryKey(),

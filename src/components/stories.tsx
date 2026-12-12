@@ -102,7 +102,7 @@ export function WriteBand() {
     <section className="write-band" aria-labelledby="write-h">
       <div><h2 id="write-h">Built something? Publish it here.</h2>
         <p>Sign in with Google, write up what you built or ran, and submit it. Every submission is read before it goes live.</p></div>
-      <Link className="btn primary" href="/write">Write for Lost Docs</Link>
+      <div className="write-band-actions"><Link className="btn primary" href="/write">Write for Lost Docs</Link><Link href="/write-for-us">Read the writing guide</Link></div>
     </section>
   );
 }

@@ -38,7 +38,7 @@ export function Footer() {
           <ul>
             <li><Link href="/about">About</Link></li><li><Link href="/contact">Contact</Link></li>
             <li><Link href="/privacy">Privacy</Link></li><li><Link href="/cookies">Cookies</Link></li>
-            <li><Link href="/write">Write for us</Link></li>
+            <li><Link href="/write-for-us">Write for us</Link></li>
             <li><a href="/rss.xml">RSS</a></li>
           </ul>
         </nav>

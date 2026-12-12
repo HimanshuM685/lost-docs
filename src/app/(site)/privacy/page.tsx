@@ -20,6 +20,15 @@ export default function Privacy() {
           below (advertising and analytics).
         </p>
 
+        <h2>Images and article review</h2>
+        <p>
+          We store only the headline image of an article. Other images inside an article are loaded
+          from the public host its author chose (for example Imgur), so that host can see your IP
+          address when you view the page. We ask your browser not to send a referrer. When an
+          article is submitted for publication, its text may be sent to Google&apos;s Gemini API to
+          help the editor read it; a person makes every publishing decision.
+        </p>
+
         <h2>Advertising</h2>
         <p>
           We use Google AdSense to show ads. Google and its partners may use cookies to serve ads

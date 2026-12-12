@@ -21,3 +21,13 @@ test('trusted markdown keeps callouts', async () => {
   const { html } = await renderMarkdown('<div class="callout">x</div>', { trusted: true });
   assert.ok(html.includes('class="callout"'));
 });
+
+test('reader images: https only, lazy, no referrer; trusted owner images untouched', async () => {
+  const md = '![ok](https://i.imgur.com/a.png)\n\n![plain](http://example.com/a.png)\n\n![data](data:image/png;base64,AAAA)\n\n![rel](/x.png)';
+  const { html } = await renderMarkdown(md, { trusted: false });
+  assert.ok(html.includes('src="https://i.imgur.com/a.png"'));
+  for (const attr of ['loading="lazy"', 'decoding="async"', 'referrerpolicy="no-referrer"']) assert.ok(html.includes(attr), attr);
+  for (const bad of ['http://example.com', 'data:image', 'src="/x.png"']) assert.ok(!html.includes(bad), bad);
+  const t = await renderMarkdown('![ok](http://example.com/a.png)', { trusted: true });
+  assert.ok(t.html.includes('http://example.com/a.png'));
+});

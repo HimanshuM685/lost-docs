@@ -2,13 +2,15 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { articles, commentReports, comments, db, topics } from '@/db/client';
+import { articles, commentReports, comments, db, profiles, topics } from '@/db/client';
 import { classifyAndStore } from '@/lib/classify';
 import { allow } from '@/lib/ratelimit';
 import { versionIs } from '@/lib/article-version';
 import { asCommentOp, backQuery, canTransition, positiveInt, statusesFor } from '@/lib/review';
 import { getTopic } from '@/lib/topics';
 import { prepareHero, removeBlob } from '@/lib/images';
+import { checkDisplayName } from '@/lib/profile';
+import { SITE } from '@/lib/site';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
 import { slugRe } from '@/lib/slug';
 import { articleInput } from '@/lib/validate';
@@ -17,10 +19,10 @@ export type FormState = { error?: string } | undefined;
 const refresh = () => revalidatePath('/', 'layout');
 
 /** Back to the queue, keeping the owner's filters (`back` is sanitised by backQuery) plus any extra params. */
-function toQueue(back: unknown, extra: Record<string, string> = {}): never {
+function toQueue(back: unknown, extra: Record<string, string> = {}, hash = ''): never {
   const u = new URLSearchParams(backQuery(back));
   for (const [k, v] of Object.entries(extra)) u.set(k, v);
-  return redirect(`${ownerBase()}/queue${u.size ? `?${u}` : ''}`);
+  return redirect(`${ownerBase()}/queue${u.size ? `?${u}` : ''}${hash}`);
 }
 
 /** Moves one pending article. Status and version sit in the WHERE clause, so a stale tab, a forged POST or an author edit made after the owner opened it changes nothing. */
@@ -67,11 +69,11 @@ export async function runAiCheck(fd: FormData) {
   if (!id) return;
   const [a] = await db.select({ slug: articles.slug, status: articles.status }).from(articles).where(eq(articles.id, id));
   if (!a || !canTransition(a.status, 'run_ai')) return toQueue(back, { done: 'stale' });
-  if (!(await allow(o.id, 'ai', 60, 86400))) return toQueue(back, { id: String(id), ai: 'limit' });
+  if (!(await allow(o.id, 'ai', 60, 86400))) return toQueue(back, { id: String(id), ai: 'limit' }, '#ai-check');
   const r = await classifyAndStore(id);
   await audit('ai_check', `${a.slug}:${r.ok ? 'ok' : r.why}`, o.id);
   refresh();
-  toQueue(back, r.ok ? { id: String(id) } : { id: String(id), ai: r.why });
+  toQueue(back, r.ok ? { id: String(id), done: 'ai' } : { id: String(id), ai: r.why }, '#ai-check');
 }
 
 export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<FormState> {
@@ -129,4 +131,34 @@ export async function setCommentStatus(fd: FormData) {
   }
   await audit(`comment_${op}`, String(id), o.id);
   refresh();
+}
+
+/**
+ * Moderate a chosen name: set a replacement, or leave `name` empty to switch the user back to their Google name.
+ * Either starts the user's 30-day lock (nameChangedAt = now) so a bad name cannot be restored straight away.
+ */
+export async function moderateName(fd: FormData) {
+  const o = await requireOwner();
+  const uid = String(fd.get('userId') ?? '');
+  const back = `${ownerBase()}/comments`;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(uid)) return redirect(`${back}?msg=invalid`);
+  const raw = fd.get('reset') ? '' : String(fd.get('name') ?? '').trim(); // the reset button wins over any typed name
+  let displayName: string | null = null;
+  if (raw) {
+    const c = checkDisplayName(raw, { isOwner: false, ownerName: SITE.author.name });
+    if (!c.ok) return redirect(`${back}?msg=name-invalid`);
+    displayName = c.name;
+  }
+  try {
+    const rows = await db.update(profiles).set({ displayName, nameChangedAt: new Date() }).where(eq(profiles.userId, uid)).returning({ id: profiles.userId });
+    if (!rows.length) return redirect(`${back}?msg=invalid`);
+  } catch (e) {
+    if (/profiles_display_name_lower_idx|23505/.test(String((e as Error)?.message) + String((e as { code?: string })?.code))) return redirect(`${back}?msg=name-taken`);
+    throw e;
+  }
+  // The name reports were about the old name: they are resolved.
+  await db.delete(commentReports).where(and(eq(commentReports.reason, 'username'), inArray(commentReports.commentId, db.select({ id: comments.id }).from(comments).where(eq(comments.userId, uid)))));
+  await audit(displayName ? 'name_set' : 'name_reset', `${uid}${displayName ? `:${displayName}` : ''}`, o.id);
+  refresh();
+  redirect(`${back}?msg=${displayName ? 'name-set' : 'name-reset'}`);
 }

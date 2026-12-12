@@ -10,7 +10,7 @@ export const TOPICS = [
   { slug: 'systems', name: 'Systems', sort: 7, featured: false, blurb: 'Compilers, runtimes, operating systems and other low-level work, explained from the inside.' },
   { slug: 'data', name: 'Data', sort: 8, featured: false, blurb: 'Pipelines, storage and analysis: how data was moved, shaped and trusted, with the queries to prove it.' },
   { slug: 'tooling', name: 'Tooling', sort: 9, featured: false, blurb: 'CLIs, editors and developer workflows that save time, and the scripts behind them.' },
-  { slug: 'stories', name: 'Stories', sort: 10, featured: true, blurb: 'Builds with a human story attached. The why is personal, and the how is documented well enough to repeat.' },
+  { slug: 'stories', name: 'Stories', sort: 10, featured: true, blurb: 'Personal stories with a real build behind them. The tech layer can be thin, but there has to be some: code, commands or a design.' },
 ] as const;
 
 export type Topic = (typeof TOPICS)[number];

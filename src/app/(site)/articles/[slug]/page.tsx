@@ -36,7 +36,7 @@ export default async function ArticlePage({ params }: P) {
         <Link className="tag" href={`/topics/${a.topicSlug}`}>{a.topicSlug}</Link>
         <h1>{a.title}</h1>
         <p className="summary">{a.summary}</p>
-        <div className="byline"><span className="avatar" aria-hidden="true">{(guest ?? SITE.author.name)[0]}</span><span><b>{guest ?? SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
+        <div className="byline"><span className="avatar" aria-hidden="true">{(guest ?? SITE.author.name)[0]}</span><span><b>{guest ? <Link href={`/u/${a.authorId}`}>{guest}</Link> : SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
       </header>
       {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} decoding="async" fetchPriority="high" /></figure>}
       <div className="layout">
@@ -44,7 +44,7 @@ export default async function ArticlePage({ params }: P) {
           {toc.length > 0 && <details className="toc-mobile"><summary>Contents</summary><ol>{toc}</ol></details>}
           <div dangerouslySetInnerHTML={{ __html: html }} />
           <AdSlot id="end" />
-          {guest ? <div className="author"><div><b>{guest}</b><br />Guest author. Reviewed and approved before publishing.</div></div> : <div className="author"><div><b>{SITE.author.name}</b><br />{SITE.author.bio} <a href={SITE.author.url}>himanshum.com</a></div></div>}
+          {guest ? <div className="author"><div><b><Link href={`/u/${a.authorId}`}>{guest}</Link></b><br />Guest author. Reviewed and approved before publishing.</div></div> : <div className="author"><div><b>{SITE.author.name}</b><br />{SITE.author.bio} <a href={SITE.author.url}>himanshum.com</a></div></div>}
           <EngagementPanel articleId={a.id} />
         </article>
         {toc.length > 0 && <nav className="toc" aria-label="Contents"><b>Contents</b><ol>{toc}</ol></nav>}

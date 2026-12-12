@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { previewMarkdown, type FormState } from '@/app/actions/submissions';
-import { LIMITS, PRINCIPLE, RULES, STARTER_TEMPLATE } from '@/lib/guidelines';
+import { HEART, LIMITS, PRINCIPLE, RULES } from '@/lib/guidelines';
 import { slugify } from '@/lib/slug';
 
 type A = { id: number; title: string; summary: string; topicSlug: string; bodyMd: string; heroAlt: string; heroUrl: string | null; status: string; reviewNote?: string | null; slug?: string };
@@ -191,9 +191,8 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
           <div className="editor-toolbar" role="toolbar" aria-label="Formatting">
             {TOOLS.map((t) => <button key={t.label} type="button" title={t.title} aria-label={t.title} onClick={() => edit(t)}>{t.label}</button>)}
           </div>
-          <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder={owner ? 'Write in Markdown. Raw HTML is allowed for you.' : 'Write in Markdown. HTML is removed.'} maxLength={60000} required aria-label="Body (Markdown)" />
+          <textarea ref={ta} className="editor-body" name="body" value={body} onChange={(e) => touch(setBody)(e.target.value)} onKeyDown={onKey} placeholder={owner ? 'Write in Markdown. Raw HTML is allowed for you.' : 'Start anywhere. What made you build this? Write it the way you would tell a friend. Markdown works; HTML is removed.'} maxLength={60000} required aria-label="Body (Markdown)" />
           {hints.map((h) => <p key={h} className="editor-hint" role="status">{h}</p>)}
-          {!owner && !body.trim() && <p className="editor-hint"><button type="button" className="btn" onClick={() => { setBody(STARTER_TEMPLATE); setDirty(true); }}>Start from the template</button> A short outline that follows the writing guide.</p>}
           <p className="editor-count">{words} words · {mins} min read · {body.length.toLocaleString()}/60,000</p>
         </div>
         <div className="editor-pane">{preview}</div>
@@ -213,6 +212,7 @@ export function ArticleEditor({ a, topics, author, mode, guest, guidelines, acti
             <details className="guidelines">
               <summary>Writing guidelines</summary>
               <p>{PRINCIPLE}</p>
+              <p>No template. Write it your way. {HEART[0].title}. {HEART[1].title}. {HEART[2].title}.</p>
               <p><b>Images inside the article:</b> we do not host these. Upload them to Imgur (or any public host) and paste the https link with the Image button. <Link href="/write-for-us#images">How</Link></p>
               <ol>{RULES.map((r) => <li key={r.id}><b>{r.title}.</b> {r.text}</li>)}</ol>
               <p><Link href="/write-for-us">Read the full writing guide</Link></p>

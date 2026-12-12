@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { EXAMPLES, IMAGE_HOSTING, LIMITS, PLACEMENT, PRINCIPLE, RULES, STARTER_TEMPLATE, STRUCTURE } from '@/lib/guidelines';
+import { EXAMPLES, IMAGE_HOSTING, LIMITS, PLACEMENT, HEART, PRINCIPLE, RULES } from '@/lib/guidelines';
 import { TOPICS } from '@/lib/topics';
 
 export const metadata = {
@@ -16,7 +16,7 @@ export default function WriteForUs() {
         <p>Our promise to readers is that every article comes from something you actually built or ran. If you show a command, you ran it. If you show a screenshot, you took it.</p>
         <div className="guide-cta">
           <Link className="btn primary" href="/write">Open the editor</Link>
-          <a className="btn" href="#template">Jump to the template</a>
+          <a className="btn" href="#heart">How to write it</a>
         </div>
 
         <h2 id="topics">What we publish</h2>
@@ -43,14 +43,12 @@ export default function WriteForUs() {
           {RULES.map((r) => <li key={r.id}><b>{r.title}.</b> {r.text}</li>)}
         </ol>
 
-        <h2 id="structure">How to structure it</h2>
+        <h2 id="heart">Write it your way</h2>
+        <p>There is no template and no required sections. Open the editor, start anywhere, and write like you are telling it to a friend. It is fine to be a little emotional, just keep it honest and in proportion.</p>
         <ol className="steps">
-          {STRUCTURE.map((s) => <li key={s.title}><b>{s.title}.</b> {s.text}</li>)}
+          {HEART.map((s) => <li key={s.title}><b>{s.title}.</b> {s.text}</li>)}
         </ol>
-        <p>Use <code>##</code> headings for these sections. Aim for at least a few hundred words; the editor needs {LIMITS.minChars} characters to submit and accepts up to {LIMITS.maxChars.toLocaleString()}.</p>
-        <h3 id="template">Starter template</h3>
-        <p>The editor can fill this in for you when the body is empty. Copy it here if you prefer to write elsewhere first.</p>
-        <pre><code>{STARTER_TEMPLATE}</code></pre>
+        <p>The editor needs {LIMITS.minChars} characters to submit and accepts up to {LIMITS.maxChars.toLocaleString()}.</p>
 
         <h2 id="format">Formatting</h2>
         <p>Write in Markdown: <code>## Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>[text](https://link)</code>, lists with <code>-</code>, quotes with <code>&gt;</code>, and code fences with a language such as <code>```bash</code>. Raw HTML is removed. The editor has a toolbar and a live preview.</p>

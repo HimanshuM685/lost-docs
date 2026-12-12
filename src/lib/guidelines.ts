@@ -25,41 +25,15 @@ export const RULE_IDS = RULES.map((r) => r.id) as [RuleId, ...RuleId[]];
 /** Numbers the server enforces, so the guide and the editor never disagree with the code. */
 export const LIMITS = { minChars: 300, maxChars: 60_000, submissionsPerDay: 5, heroMb: 3.5 };
 
-/** The shape of a piece that works here. */
-export const STRUCTURE = [
-  { title: 'The reason', text: 'Open with why you built it. One or two honest paragraphs. This is where the personal touch lives.' },
-  { title: 'What you built', text: 'Say plainly what it is and what it does, so a reader knows if they should keep going.' },
-  { title: 'How it works', text: 'The walkthrough: steps, code, commands, decisions. Show real output. This is the longest part.' },
-  { title: 'What broke', text: 'The failure modes and surprises the official docs leave out. Readers value this most.' },
-  { title: 'What you would do differently', text: 'A short, honest close. Include how the story ended if it matters.' },
+/** No form to fill in. A few nudges for writing it your own way. */
+export const HEART = [
+  { title: 'Start where it started', text: 'The moment, the itch, the problem that would not leave you alone. Say it plainly, in your own words.' },
+  { title: 'Write to one friend', text: 'First person, real words. Skip the press-release voice and the textbook voice.' },
+  { title: 'Feel it, do not perform it', text: 'Frustration, pride, doubt and relief are all welcome. One honest line beats three dramatic ones.' },
+  { title: 'Show the work', text: 'The commands you ran, the output you got, the things you tried. This is what lets someone else follow you.' },
+  { title: 'Tell what broke', text: 'The surprises the official docs leave out. Readers trust this part most.' },
+  { title: 'Order is yours', text: 'Use headings only if they help a reader find their way. End when you are done, with no forced moral.' },
 ] as const;
-
-export const STARTER_TEMPLATE = `## Why I built this
-
-Two honest paragraphs on what made you start. Keep the story, keep it kind.
-
-## What it does
-
-One short paragraph: what you built and what it can do.
-
-![Describe what the image shows](https://i.imgur.com/your-image.png)
-
-## How it works
-
-Walk through the steps with real code and output.
-
-\`\`\`bash
-# commands you actually ran
-\`\`\`
-
-## What broke
-
-The surprises and the fixes.
-
-## What I would do differently
-
-A short close.
-`;
 
 export const IMAGE_HOSTING = [
   'Upload your image to Imgur (imgur.com) or any public host, such as your own site or a GitHub repository.',

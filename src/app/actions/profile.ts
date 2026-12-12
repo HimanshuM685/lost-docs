@@ -5,6 +5,7 @@ import { comments, db, profiles } from '@/db/client';
 import { checkDisplayName, fmtUnlock, NAME_CHANGE_DAYS, nextNameChange } from '@/lib/profile';
 import { SITE } from '@/lib/site';
 import { positiveInt } from '@/lib/review';
+import { revalidateAuthor } from '@/lib/revalidate';
 import { audit, requireUser } from '@/lib/session';
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;
@@ -37,6 +38,7 @@ export async function saveDisplayName(_: ProfileState, fd: FormData): Promise<Pr
   }
   await audit('display_name', check.name, u.id);
   revalidatePath('/account');
+  await revalidateAuthor(u.id);
   return { ok: true };
 }
 
@@ -46,6 +48,7 @@ export async function clearDisplayName(): Promise<ProfileState> {
   await db.update(profiles).set({ displayName: null }).where(eq(profiles.userId, u.id));
   await audit('display_name_reset', 'self', u.id);
   revalidatePath('/account');
+  await revalidateAuthor(u.id);
   return { ok: true };
 }
 

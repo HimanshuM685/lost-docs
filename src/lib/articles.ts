@@ -43,11 +43,12 @@ export async function search(q: string) {
 export const minutes = (md: string) => Math.max(1, Math.round(readingTime(md).minutes));
 export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 
-export async function authorOf(a: { authorId: string; isOwnerPost: boolean }) {
+/** The guest author's public identity: the name they chose, else their Google name, plus their Google photo. Null for the owner's own posts. */
+export const authorOf = cache(async (a: { authorId: string; isOwnerPost: boolean }) => {
   if (a.isOwnerPost) return null;
-  const [p] = await db.select().from(profiles).where(eq(profiles.userId, a.authorId));
-  return p?.displayName ?? p?.name ?? 'Guest author';
-}
+  const [p] = await db.select({ displayName: profiles.displayName, name: profiles.name, image: profiles.image }).from(profiles).where(eq(profiles.userId, a.authorId));
+  return { id: a.authorId, name: p?.displayName ?? p?.name ?? 'Guest author', image: p?.image ?? null };
+});
 
 /** Most discussed and liked in the last 30 days: likes + 2 x visible comments. Empty until readers engage. */
 export async function getPopular(limit = 5) {

@@ -17,7 +17,7 @@ export default async function Edit({ params }: { params: Promise<{ id: string }>
   if (id !== 'new' && !a) notFound();
   return (
     <>
-      <ArticleEditor mode="owner" guest={!!a && !a.isOwnerPost} action={saveOwnerArticle} backHref={`${ownerBase()}/articles`} author={(a && (await authorOf(a))) || SITE.author.name} topics={topics} a={a ? { id: a.id, slug: a.slug, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, status: a.status, heroUrl: a.heroUrl, heroAlt: a.heroAlt, reviewNote: a.reviewNote } : undefined} />
+      <ArticleEditor mode="owner" guest={!!a && !a.isOwnerPost} action={saveOwnerArticle} backHref={`${ownerBase()}/articles`} author={(a && (await authorOf(a))?.name) || SITE.author.name} topics={topics} a={a ? { id: a.id, slug: a.slug, title: a.title, summary: a.summary, topicSlug: a.topicSlug, bodyMd: a.bodyMd, status: a.status, heroUrl: a.heroUrl, heroAlt: a.heroAlt, reviewNote: a.reviewNote } : undefined} />
       {a && <form action={deleteArticle} style={{ marginTop: 24 }}><input type="hidden" name="id" value={a.id} /><ConfirmButton message="Delete this article, its comments and its image for good?">Delete article</ConfirmButton></form>}
     </>
   );

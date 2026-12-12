@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { ArticleRow } from '@/components/ArticleRow';
+import { AuthorAvatar } from '@/components/author-avatar';
 import { db, profiles } from '@/db/client';
 import { byAuthor } from '@/lib/articles';
-import { initialOf } from '@/lib/profile';
 
 export const revalidate = 300;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -26,12 +26,7 @@ export default async function Author({ params }: { params: Promise<{ id: string 
   return (
     <>
       <header className="author-head">
-        <span className="avatar lg" aria-hidden="true">
-          {p.image
-            // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={p.image} alt="" width={72} height={72} referrerPolicy="no-referrer" />
-            : initialOf(name)}
-        </span>
+        <AuthorAvatar name={name} image={p.image} size="lg" />
         <div>
           <h1>{name}</h1>
           {p.displayName && p.displayName !== p.name && <p className="aka">AKA {p.name}</p>}

@@ -47,7 +47,7 @@ export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { 
 export const authorOf = cache(async (a: { authorId: string; isOwnerPost: boolean }) => {
   if (a.isOwnerPost) return null;
   const [p] = await db.select({ displayName: profiles.displayName, name: profiles.name, image: profiles.image }).from(profiles).where(eq(profiles.userId, a.authorId));
-  return { id: a.authorId, name: p?.displayName ?? p?.name ?? 'Guest author', image: p?.image ?? null };
+  return { id: a.authorId, name: p?.displayName ?? p?.name ?? 'Guest author', image: p?.image ?? null, linked: !!p };
 });
 
 /** Most discussed and liked in the last 30 days: likes + 2 x visible comments. Empty until readers engage. */

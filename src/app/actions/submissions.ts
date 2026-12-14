@@ -68,7 +68,7 @@ export async function deleteDraft(fd: FormData) {
   if (!u) redirect('/login');
   const id = positiveInt(fd.get('id'));
   if (!id) return;
-  if (!(await allow(u.id, 'profile_write', 20, 3600))) return;
+  if (!(await allow(u.id, 'profile_write', 60, 3600))) redirect('/account?note=slow-down');
   const gone = await db.delete(articles).where(and(eq(articles.id, id), eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), inArray(articles.status, [...AUTHOR_EDITABLE]))).returning({ url: articles.heroUrl });
   for (const g of gone) await removeBlob(g.url);
   if (gone.length) await audit('submission_delete', String(id), u.id);

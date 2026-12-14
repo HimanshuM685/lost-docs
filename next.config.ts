@@ -26,13 +26,8 @@ const config: NextConfig = {
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
       { key: 'X-Frame-Options', value: 'DENY' },
     ];
-    const noStore = [
-      { source: '/account', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
-      { source: '/api/me', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
-      { source: '/api/account/:path*', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
-    ];
-    if (process.env.NODE_ENV !== 'production') return [{ source: '/:path*', headers: base }, ...noStore];
-    return [{ source: '/:path*', headers: [...base, { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }, { key: 'Content-Security-Policy', value: csp }] }, ...noStore];
+    if (process.env.NODE_ENV !== 'production') return [{ source: '/:path*', headers: base }];
+    return [{ source: '/:path*', headers: [...base, { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }, { key: 'Content-Security-Policy', value: csp }] }];
   },
 };
 export default config;

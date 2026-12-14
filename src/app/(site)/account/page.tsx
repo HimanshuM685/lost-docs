@@ -103,7 +103,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
       <section aria-labelledby="data-h" id="data"><div className="masthead-h"><h2 id="data-h">Your data</h2></div>
         <p className="meta data-note">Download everything we hold about you, or delete your account. Deleting removes your profile, comments, likes, bookmarks and unpublished submissions. Published articles stay, with your name removed. Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
-        <p><a className="btn" href="/api/account/export" download>Download my data (JSON)</a></p>
+        <form method="post" action="/api/account/export"><button className="btn">Download my data (JSON)</button></form>
         <DeleteAccountForm email={u.email} />
       </section>
     </>

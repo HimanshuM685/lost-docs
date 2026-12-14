@@ -59,9 +59,11 @@ export default function Privacy() {
         <h2>Data retention and deletion</h2>
         <p>
           Account data and comments are kept for as long as your account is active. You can delete
-          individual comments from your profile page. To delete your account and all associated
-          data, email <a href={`mailto:${SITE.email}`}>{SITE.email}</a> and we will remove it
-          within 30 days.
+          individual comments from your profile page. You can also download your data or delete your
+          account there. Deleting removes your profile, likes, bookmarks, unpublished submissions
+          and comments (comments that have replies are blanked so other readers' replies stay).
+          Articles already published stay, with your name removed. Need help? Email{' '}
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
         </p>
 
         <h2>Contact</h2>

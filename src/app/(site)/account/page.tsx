@@ -11,6 +11,7 @@ import { timeAgo } from '@/lib/time';
 import { deleteMyComment } from '../../actions/profile';
 import { SubmitButton } from '@/components/admin-submit';
 import { deleteDraft } from '../../actions/submissions';
+import { DeleteAccountForm } from './delete-account-form';
 import { NameForm } from './name-form';
 
 export const metadata = { title: 'Profile', robots: { index: false } };
@@ -100,7 +101,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         ))}
       </section>
 
-      <p className="meta data-note">To delete your account data, email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+      <section aria-labelledby="data-h" id="data"><div className="masthead-h"><h2 id="data-h">Your data</h2></div>
+        <p className="meta data-note">Download everything we hold about you, or delete your account. Deleting removes your profile, comments, likes, bookmarks and unpublished submissions. Published articles stay, with your name removed. Questions: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+        <p><a className="btn" href="/api/account/export" download>Download my data (JSON)</a></p>
+        <DeleteAccountForm email={u.email} />
+      </section>
     </>
   );
 }

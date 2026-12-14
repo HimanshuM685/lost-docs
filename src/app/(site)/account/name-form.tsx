@@ -24,6 +24,7 @@ export function NameForm({ current, google, custom, lockedUntil }: { current: st
       {custom && (
         <form action={reset} className="form name-form">
           {resetState?.ok && <p className="ok" role="status">Back to your Google name.</p>}
+          {resetState?.error && <p className="err" role="alert">{resetState.error}</p>}
           <button className="btn" disabled={resetting}>{resetting ? 'Working…' : `Use my Google name (${google})`}</button>
         </form>
       )}

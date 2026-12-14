@@ -1,7 +1,11 @@
 'use server';
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
-import { comments, db, profiles } from '@/db/client';
+import { redirect } from 'next/navigation';
+import { articles, auditLog, bookmarks, commentReports, comments, db, profiles, reactions } from '@/db/client';
+import { auth } from '@/lib/auth-server';
+import { removeBlob } from '@/lib/images';
+import { allow } from '@/lib/ratelimit';
 import { checkDisplayName, fmtUnlock, NAME_CHANGE_DAYS, nextNameChange } from '@/lib/profile';
 import { SITE } from '@/lib/site';
 import { positiveInt } from '@/lib/review';
@@ -9,6 +13,9 @@ import { revalidateAuthor } from '@/lib/revalidate';
 import { audit, requireUser } from '@/lib/session';
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;
+
+/** Placeholder author id for published articles whose writer deleted their account. */
+const DELETED_AUTHOR = 'deleted';
 
 const isUniqueViolation = (e: unknown) => {
   const x = e as { code?: string; cause?: { code?: string }; message?: string };
@@ -18,6 +25,7 @@ const isUniqueViolation = (e: unknown) => {
 /** One change per 30 days, enforced in the UPDATE itself so two quick submits cannot both win. Reverting to the Google name is separate and always allowed. */
 export async function saveDisplayName(_: ProfileState, fd: FormData): Promise<ProfileState> {
   const u = await requireUser();
+  if (!(await allow(u.id, 'profile_write', 20, 3600))) return { error: 'Too many changes. Try again later.' };
   const check = checkDisplayName(fd.get('name'), { isOwner: u.isOwner, ownerName: SITE.author.name });
   if (!check.ok) return { error: check.error };
   const [me] = await db.select({ chosen: profiles.displayName, at: profiles.nameChangedAt }).from(profiles).where(eq(profiles.userId, u.id));
@@ -44,6 +52,7 @@ export async function saveDisplayName(_: ProfileState, fd: FormData): Promise<Pr
 
 export async function clearDisplayName(): Promise<ProfileState> {
   const u = await requireUser();
+  if (!(await allow(u.id, 'profile_write', 20, 3600))) return { error: 'Too many changes. Try again later.' };
   // Going back to the Google name is always allowed and does not touch nameChangedAt, so it cannot be used to dodge the 30 days.
   await db.update(profiles).set({ displayName: null }).where(eq(profiles.userId, u.id));
   await audit('display_name_reset', 'self', u.id);
@@ -55,6 +64,32 @@ export async function clearDisplayName(): Promise<ProfileState> {
 /** Delete one of your own comments from the profile page. Ownership is part of the WHERE clause. */
 export async function deleteMyComment(fd: FormData) {
   const u = await requireUser();
-  await db.delete(comments).where(and(eq(comments.id, positiveInt(fd.get('id')) ?? -1), eq(comments.userId, u.id)));
+  if (!(await allow(u.id, 'profile_write', 20, 3600))) return;
+  const gone = await db.delete(comments).where(and(eq(comments.id, positiveInt(fd.get('id')) ?? -1), eq(comments.userId, u.id))).returning({ id: comments.id });
+  if (gone.length) await audit('comment_delete', String(gone[0].id), u.id);
   revalidatePath('/account');
+}
+
+/** Erases everything we hold for the signed-in user. Needs the account email typed back. Published articles stay, detached from the author. */
+export async function deleteAccount(_: ProfileState, fd: FormData): Promise<ProfileState> {
+  const u = await requireUser();
+  if (String(fd.get('email') ?? '').trim().toLowerCase() !== u.email.toLowerCase()) return { error: 'Type your account email exactly to confirm.' };
+  if (!(await allow(u.id, 'account_delete', 3, 3600))) return { error: 'Too many attempts. Try again later.' };
+  const drafts = await db.select({ url: articles.heroUrl }).from(articles)
+    .where(and(eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), ne(articles.status, 'published')));
+  await revalidateAuthor(u.id); // before authorship is detached, so the right pages refresh
+  await db.batch([
+    db.delete(commentReports).where(eq(commentReports.userId, u.id)),
+    db.delete(comments).where(eq(comments.userId, u.id)),
+    db.delete(reactions).where(eq(reactions.userId, u.id)),
+    db.delete(bookmarks).where(eq(bookmarks.userId, u.id)),
+    db.delete(articles).where(and(eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), ne(articles.status, 'published'))),
+    db.update(articles).set({ authorId: DELETED_AUTHOR }).where(and(eq(articles.authorId, u.id), eq(articles.isOwnerPost, false))),
+    db.update(auditLog).set({ userId: null, ip: null }).where(eq(auditLog.userId, u.id)),
+    db.delete(profiles).where(eq(profiles.userId, u.id)),
+  ]);
+  for (const d of drafts) await removeBlob(d.url);
+  await audit('account_delete', 'self'); // no user id: the person is gone
+  await auth.signOut().catch(() => {});
+  redirect('/');
 }

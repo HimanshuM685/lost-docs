@@ -1,4 +1,4 @@
-/** The fixed topics. Used by chrome, forms and pages so none of them need the DB to know a topic exists. The `topics` table mirrors this list (migration 0002) for the articles foreign key. */
+/** The fixed topics. Used by chrome, forms and pages so none of them need the DB to know a topic exists. The `topics` table only exists for the articles foreign key; its rows come from migrations 0002 and 0004 and `topics.test.ts` fails if they drift from this list. */
 export const TOPICS = [
   { slug: 'cloud', name: 'Cloud', sort: 0, featured: true, blurb: 'Infrastructure on AWS, Google Cloud and the platforms in between: what the console really does and what the docs skip.' },
   { slug: 'devops', name: 'DevOps', sort: 1, featured: true, blurb: 'Deploys, pipelines and hosting, plus the small operational details that decide whether a release works.' },

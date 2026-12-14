@@ -8,7 +8,6 @@
     "start": "next start",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
@@ -38,7 +37,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
-    "gray-matter": "^4.0.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

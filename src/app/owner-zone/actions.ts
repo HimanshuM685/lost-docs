@@ -2,7 +2,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { articles, commentReports, comments, db, profiles, topics } from '@/db/client';
+import { articles, commentReports, comments, db, profiles } from '@/db/client';
 import { classifyAndStore } from '@/lib/classify';
 import { allow } from '@/lib/ratelimit';
 import { versionIs } from '@/lib/article-version';
@@ -82,7 +82,7 @@ export async function saveOwnerArticle(_: FormState, fd: FormData): Promise<Form
   const slug = String(fd.get('slug') ?? '').trim();
   const p = articleInput.safeParse({ title: fd.get('title'), summary: fd.get('summary'), topic: fd.get('topic'), body: fd.get('body'), heroAlt: fd.get('heroAlt') ?? '' });
   if (!p.success || !slugRe.test(slug)) return { error: 'Title, summary and a slug like "my-article" are required.' };
-  if (!(await db.select().from(topics).where(eq(topics.slug, p.data.topic))).length) return { error: 'Pick a topic.' };
+  if (!getTopic(p.data.topic)) return { error: 'Pick a topic.' };
 
   const prev = id ? (await db.select().from(articles).where(eq(articles.id, id)))[0] : undefined;
   const file = fd.get('hero');

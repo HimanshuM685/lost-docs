@@ -5,3 +5,10 @@ node_modules
 next-env.d.ts
 tsconfig.tsbuildinfo
 *.tsbuildinfo
+.env*.local
+.kiro/
+graphify-out/
+.vercel/
+*.log
+.DS_Store
+coverage/

@@ -1,21 +1,17 @@
 'use server';
-import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { articles, auditLog, bookmarks, commentReports, comments, db, profiles, rateEvents, reactions } from '@/db/client';
-import { auth } from '@/lib/auth-server';
-import { removeBlob } from '@/lib/images';
+import { comments, db, profiles } from '@/db/client';
+import { DELETE_PHRASE, emailMatches, GRACE_DAYS, phraseMatches } from '@/lib/account-state';
 import { allow } from '@/lib/ratelimit';
 import { checkDisplayName, checkUsername, fmtUnlock, NAME_CHANGE_DAYS, nextNameChange } from '@/lib/profile';
 import { SITE } from '@/lib/site';
 import { positiveInt } from '@/lib/review';
 import { revalidateAuthor } from '@/lib/revalidate';
-import { audit, requireUser } from '@/lib/session';
+import { audit, getUser, requireUser } from '@/lib/session';
 
 export type ProfileState = { error?: string; ok?: boolean } | undefined;
-
-/** Placeholder author id for published articles whose writer deleted their account. */
-const DELETED_AUTHOR = 'deleted';
 
 const isUniqueViolation = (e: unknown) => {
   const x = e as { code?: string; cause?: { code?: string }; message?: string };
@@ -95,37 +91,26 @@ export async function deleteMyComment(fd: FormData) {
   revalidatePath('/account');
 }
 
-/** Erases everything we hold for the signed-in user. Needs the account email typed back. Published articles stay, detached from the author. */
-export async function deleteAccount(_: ProfileState, fd: FormData): Promise<ProfileState> {
+/** Starts the 14-day grace period. Needs the account email and the phrase typed back; both are checked again here. */
+export async function requestDeletion(_: ProfileState, fd: FormData): Promise<ProfileState> {
   const u = await requireUser();
-  if (String(fd.get('email') ?? '').trim().toLowerCase() !== u.email.toLowerCase()) return { error: 'Type your account email exactly to confirm.' };
+  if (u.isOwner) return { error: 'The owner account cannot be deleted from here.' };
+  if (!emailMatches(fd.get('email'), u.email)) return { error: 'Type your account email exactly to confirm.' };
+  if (!phraseMatches(fd.get('phrase'))) return { error: `Type "${DELETE_PHRASE}" to confirm.` };
   if (!(await allow(u.id, 'account_delete', 3, 3600))) return { error: 'Too many attempts. Try again later.' };
-  const live = await db.select({ slug: articles.slug }).from(articles).where(and(eq(articles.authorId, u.id), eq(articles.status, 'published'))).limit(200);
-  const [me] = await db.select({ username: profiles.username }).from(profiles).where(eq(profiles.userId, u.id));
-  // Identity first: if Neon Auth refuses, nothing local is touched and the user can retry or email us.
-  const gone = await auth.deleteUser().catch((e: unknown) => ({ error: e }));
-  if ((gone as { error?: unknown } | null)?.error) return { error: `Could not delete your sign-in account. Try again, or email ${SITE.email}.` };
-  const mine = eq(comments.userId, u.id);
-  const [, , , , , drafts] = await db.batch([
-    db.delete(commentReports).where(eq(commentReports.userId, u.id)),
-    // Comments that have replies are blanked, not deleted: the replies belong to other people and would cascade away.
-    db.update(comments).set({ body: '[deleted]', userId: DELETED_AUTHOR }).where(and(mine, sql`exists (select 1 from comments c2 where c2.parent_id = ${comments.id})`)),
-    db.delete(comments).where(mine),
-    db.delete(reactions).where(eq(reactions.userId, u.id)),
-    db.delete(bookmarks).where(eq(bookmarks.userId, u.id)),
-    db.delete(articles).where(and(eq(articles.authorId, u.id), eq(articles.isOwnerPost, false), ne(articles.status, 'published'))).returning({ url: articles.heroUrl }),
-    db.update(articles).set({ authorId: DELETED_AUTHOR }).where(and(eq(articles.authorId, u.id), eq(articles.isOwnerPost, false))),
-    db.update(auditLog).set({ userId: null, ip: null, target: null }).where(eq(auditLog.userId, u.id)),
-    db.delete(rateEvents).where(eq(rateEvents.subject, u.id)),
-    db.delete(profiles).where(eq(profiles.userId, u.id)),
-  ]);
-  // Best effort after commit: the data is already gone, so a failure here must not look like a failed deletion.
-  try {
-    for (const d of drafts) await removeBlob(d.url);
-    for (const r of live) revalidatePath(`/articles/${r.slug}`);
-    revalidatePath(`/u/${u.id}`);
-    if (me?.username) revalidatePath(`/u/${me.username}`);
-    await audit('account_delete', 'self');
-  } catch (e) { console.error('account cleanup after delete failed', e); }
-  redirect('/');
+  await db.update(profiles).set({ deleteAfter: sql`now() + make_interval(days => ${GRACE_DAYS})` }).where(eq(profiles.userId, u.id));
+  await audit('account_delete_requested', 'self', u.id);
+  await revalidateAuthor(u.id);
+  return { ok: true };
+}
+
+/** Cancels a requested deletion, only while the 14 days are still running. Uses getUser: requireUser turns pending accounts away. */
+export async function restoreAccount(): Promise<ProfileState> {
+  const u = await getUser();
+  if (!u) return { error: 'Sign in again to restore your account.' };
+  const rows = await db.update(profiles).set({ deleteAfter: null }).where(and(eq(profiles.userId, u.id), gt(profiles.deleteAfter, sql`now()`))).returning({ id: profiles.userId });
+  if (!rows.length) return { error: 'This account can no longer be restored.' };
+  await audit('account_restored', 'self', u.id);
+  await revalidateAuthor(u.id);
+  return { ok: true };
 }

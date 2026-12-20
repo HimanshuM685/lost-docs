@@ -775,3 +775,14 @@ section[aria-labelledby] > .masthead-h { margin-top: 36px; }
 .username-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .username-dialog h2 { margin: 0 0 8px; }
 .username-dialog .name-form { margin: 16px 0 0; }
+
+/* Danger zone (account page) */
+.danger-zone { margin-top: 40px; border: 1px solid var(--danger); }
+.danger-zone h2 { margin: 0; padding: 12px 16px; font-size: 20px; color: var(--danger); border-bottom: 1px solid var(--danger); }
+.danger-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding: 16px; }
+.danger-row > div { flex: 1 1 280px; }
+.danger-row p { margin: 4px 0 0; }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.danger.solid:not(:disabled), .btn.danger:not(.solid):not(:disabled):hover { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.btn.danger:disabled { opacity: .5; cursor: not-allowed; }
+.danger-dialog { border-color: var(--danger); }

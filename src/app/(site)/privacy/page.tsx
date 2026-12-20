@@ -61,8 +61,9 @@ export default function Privacy() {
         <p>
           Account data and comments are kept for as long as your account is active. You can delete
           individual comments from your profile page. You can also download your data or delete your
-          account there. Deleting removes your profile, likes, bookmarks, unpublished submissions
-          and comments (comments that have replies are blanked so other readers' replies stay).
+          account there. Your profile and comments are hidden as soon as you ask, and you can restore
+          the account by signing in within 14 days. After that, deleting removes your profile, likes,
+          bookmarks, unpublished submissions, your sign-in record and comments (comments that have replies are blanked so other readers' replies stay).
           Articles already published stay, with your name removed. Need help? Email{' '}
           <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
         </p>

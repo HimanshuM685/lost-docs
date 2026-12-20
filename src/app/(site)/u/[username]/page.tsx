@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { notFound, redirect } from 'next/navigation';
 import { ArticleRow } from '@/components/ArticleRow';
 import { AuthorAvatar } from '@/components/author-avatar';
@@ -12,14 +12,14 @@ export const revalidate = 300;
 export const generateStaticParams = () => []; // nothing at build time, cached on first visit
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** By username. Old links used the user id and redirect; temporarily, because a username can change. The proxy lowercases usernames. */
+/** By username. Old links used the user id and redirect; temporarily, because a username can change. The proxy lowercases usernames. Accounts being deleted give 404. */
 const load = cache(async (raw: string) => {
   if (!ID.test(raw)) notFound();
   if (usernameRe.test(raw)) {
-    const [p] = await db.select().from(profiles).where(eq(profiles.username, raw));
+    const [p] = await db.select().from(profiles).where(and(eq(profiles.username, raw), isNull(profiles.deleteAfter)));
     if (p) return p;
   }
-  const [old] = await db.select({ username: profiles.username }).from(profiles).where(eq(profiles.userId, raw));
+  const [old] = await db.select({ username: profiles.username }).from(profiles).where(and(eq(profiles.userId, raw), isNull(profiles.deleteAfter)));
   if (old?.username) redirect(`/u/${old.username}`);
   notFound();
 });

@@ -1,11 +1,11 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { articles, bookmarks, commentReports, comments, db, profiles, reactions } from '@/db/client';
 import { toThread, withMe, type Engagement, type MeData, type PublicData } from './engagement-types';
 
 export const isPublished = async (id: number) =>
   (await db.select({ id: articles.id }).from(articles).where(and(eq(articles.id, id), eq(articles.status, 'published'))).limit(1)).length > 0;
 
-/** Comments and counts: identical for every reader. Three independent queries, run together. */
+/** Comments and counts (comments of accounts being deleted are left out): identical for every reader. Three independent queries, run together. */
 export async function loadPublic(articleId: number): Promise<PublicData> {
   const [[counts], [art], rows] = await Promise.all([
     db.select({
@@ -17,7 +17,7 @@ export async function loadPublic(articleId: number): Promise<PublicData> {
       id: comments.id, parentId: comments.parentId, userId: comments.userId, createdAt: comments.createdAt, body: comments.body,
       name: sql<string | null>`coalesce(${profiles.displayName}, ${profiles.name})`, username: profiles.username, image: profiles.image, email: profiles.email,
     }).from(comments).leftJoin(profiles, eq(profiles.userId, comments.userId))
-      .where(and(eq(comments.articleId, articleId), eq(comments.status, 'visible'))).orderBy(asc(comments.createdAt)).limit(300),
+      .where(and(eq(comments.articleId, articleId), eq(comments.status, 'visible'), isNull(profiles.deleteAfter))).orderBy(asc(comments.createdAt)).limit(300),
   ]);
   return { likes: counts?.likes ?? 0, dislikes: counts?.dislikes ?? 0, total: rows.length, comments: toThread(rows, art, process.env.OWNER_EMAIL) };
 }

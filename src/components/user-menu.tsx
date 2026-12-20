@@ -6,9 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { SignOutButton } from './auth-link';
 import { initialOf } from '@/lib/profile';
 
-export type Me = { displayName: string; username: string | null; email: string; image: string | null };
+export type Me = { displayName: string; username: string | null; deleteAfter: string | null; email: string; image: string | null };
 
-/** One request per page load, shared by the header, the mobile menu and the username popup. A failed request is retried on the next mount. */
+/** One request per page load, shared by the header, the mobile menu and the account popup. A failed request is retried on the next mount. */
 let mePromise: Promise<Me | null> | undefined;
 export const loadMe = () => (mePromise ??= fetch('/api/me', { cache: 'no-store' })
   .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<Me | null>; })

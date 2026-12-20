@@ -10,6 +10,7 @@ import { asCommentOp, backQuery, canTransition, positiveInt, statusesFor } from 
 import { getTopic } from '@/lib/topics';
 import { prepareHero, removeBlob } from '@/lib/images';
 import { checkDisplayName } from '@/lib/profile';
+import { expired, purgeAccount } from '@/lib/account-delete';
 import { SITE } from '@/lib/site';
 import { audit, ownerBase, requireOwner } from '@/lib/session';
 import { slugRe } from '@/lib/slug';
@@ -134,6 +135,17 @@ export async function setCommentStatus(fd: FormData) {
   }
   await audit(`comment_${op}`, String(id), o.id);
   refreshOwner();
+}
+
+/** Permanently deletes accounts whose 14 days are over, 50 per click. */
+export async function purgeExpiredAccounts() {
+  const o = await requireOwner();
+  const due = await db.select({ id: profiles.userId }).from(profiles).where(expired).limit(50);
+  let identityLeft = 0;
+  for (const p of due) if (!(await purgeAccount(p.id)).identityRemoved) identityLeft++;
+  await audit('accounts_purged', `${due.length}${identityLeft ? `, ${identityLeft} sign-in identities left` : ''}`, o.id);
+  refresh();
+  redirect(`${ownerBase()}?purged=${due.length}&left=${identityLeft}`);
 }
 
 /** Remove an offensive username. Clears the 30-day lock, so the user is asked to pick a new one on their next visit. */

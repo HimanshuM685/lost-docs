@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { auditLog, db, profiles } from '@/db/client';
+import { accountState } from './account-state';
 import { auth } from './auth-server';
 import { allow } from './ratelimit';
 import { pickIp } from './ip';
@@ -27,27 +28,28 @@ export async function getUser(): Promise<SessionUser | null> {
   };
 }
 
-/** Keeps display name in our own table so public pages never depend on Neon Auth's schema. */
-async function syncProfile(u: SessionUser) {
-  await db.insert(profiles).values({ userId: u.id, name: u.name, email: u.email, image: u.image })
+/** Keeps display name in our own table so public pages never depend on Neon Auth's schema. Returns true when the account is active (not being deleted). */
+async function syncProfile(u: SessionUser): Promise<boolean> {
+  const [, [p]] = await Promise.all([db.insert(profiles).values({ userId: u.id, name: u.name, email: u.email, image: u.image })
     .onConflictDoUpdate({ target: profiles.userId, set: { name: u.name, email: u.email, image: u.image, updatedAt: sql`now()` },
       // Runs on every signed-in action, so skip the write when nothing changed.
-      setWhere: sql`(${profiles.name}, ${profiles.email}, ${profiles.image}) is distinct from (excluded.name, excluded.email, excluded.image)` });
+      setWhere: sql`(${profiles.name}, ${profiles.email}, ${profiles.image}) is distinct from (excluded.name, excluded.email, excluded.image)` }),
+    db.select({ deleteAfter: profiles.deleteAfter }).from(profiles).where(eq(profiles.userId, u.id))]);
+  return accountState(p?.deleteAfter) === 'active';
 }
 
-/** For pages: redirects to /login when signed out. */
+/** For pages: redirects to /login when signed out, and home when the account is being deleted (the popup there offers Restore). */
 export async function requireUser(): Promise<SessionUser> {
   const u = await getUser();
   if (!u) redirect('/login');
-  await syncProfile(u);
+  if (!(await syncProfile(u))) redirect('/');
   return u;
 }
 
-/** For server actions that return {error} instead of redirecting. */
+/** For server actions that return {error} instead of redirecting. An account being deleted counts as signed out. */
 export async function userOrNull(): Promise<SessionUser | null> {
   const u = await getUser();
-  if (u) await syncProfile(u);
-  return u;
+  return u && (await syncProfile(u)) ? u : null;
 }
 
 /** Every owner page AND owner action. Anyone else gets a plain 404 and a log row. */

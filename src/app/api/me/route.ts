@@ -11,6 +11,6 @@ export async function GET() {
   const maybe = (await cookies()).getAll().some((c) => c.name.includes('session_token'));
   const u = maybe ? await getUser() : null;
   if (!u) return Response.json(null, { headers });
-  const [p] = await db.select({ displayName: profiles.displayName, username: profiles.username }).from(profiles).where(eq(profiles.userId, u.id));
-  return Response.json({ displayName: p?.displayName ?? u.name, username: p?.username ?? null, email: u.email, image: u.image }, { headers });
+  const [p] = await db.select({ displayName: profiles.displayName, username: profiles.username, deleteAfter: profiles.deleteAfter }).from(profiles).where(eq(profiles.userId, u.id));
+  return Response.json({ displayName: p?.displayName ?? u.name, username: p?.username ?? null, deleteAfter: p?.deleteAfter ?? null, email: u.email, image: u.image }, { headers });
 }

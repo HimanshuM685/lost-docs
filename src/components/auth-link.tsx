@@ -25,8 +25,15 @@ function useAuthAction(fn: () => Promise<unknown>) {
 
 type Btn = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'>;
 
+/** Signs out and goes home. Also used right after a deletion request. */
+export async function signOutAndLeave() {
+  const r = await (await client()).signOut();
+  if (!r?.error) window.location.href = '/';
+  return r;
+}
+
 export function SignOutButton(p: Btn) {
-  const { busy, err, go } = useAuthAction(async () => { const r = await (await client()).signOut(); if (!r?.error) window.location.href = '/'; return r; });
+  const { busy, err, go } = useAuthAction(signOutAndLeave);
   return <><button type="button" {...p} disabled={busy} aria-busy={busy} onClick={go}>{busy && <Spinner />}{busy ? 'Signing out…' : 'Sign out'}</button>{err && <span className="err" role="alert">{err}</span>}</>;
 }
 

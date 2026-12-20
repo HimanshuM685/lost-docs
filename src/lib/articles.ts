@@ -47,7 +47,8 @@ export const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { 
 /** The guest author's public identity: the name they chose, else their Google name, plus their Google photo. No username means no public page to link to. Null for the owner's own posts. */
 export const authorOf = cache(async (a: { authorId: string; isOwnerPost: boolean }) => {
   if (a.isOwnerPost) return null;
-  const [p] = await db.select({ displayName: profiles.displayName, username: profiles.username, name: profiles.name, image: profiles.image }).from(profiles).where(eq(profiles.userId, a.authorId));
+  const [p] = await db.select({ displayName: profiles.displayName, username: profiles.username, name: profiles.name, image: profiles.image, deleteAfter: profiles.deleteAfter }).from(profiles).where(eq(profiles.userId, a.authorId));
+  if (p?.deleteAfter) return { name: 'Guest author', image: null, username: null };
   return { name: p?.displayName ?? p?.name ?? 'Guest author', image: p?.image ?? null, username: p?.username ?? null };
 });
 

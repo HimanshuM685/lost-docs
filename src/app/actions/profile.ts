@@ -6,7 +6,7 @@ import { articles, auditLog, bookmarks, commentReports, comments, db, profiles, 
 import { auth } from '@/lib/auth-server';
 import { removeBlob } from '@/lib/images';
 import { allow } from '@/lib/ratelimit';
-import { checkDisplayName, fmtUnlock, NAME_CHANGE_DAYS, nextNameChange } from '@/lib/profile';
+import { checkDisplayName, checkUsername, fmtUnlock, NAME_CHANGE_DAYS, nextNameChange } from '@/lib/profile';
 import { SITE } from '@/lib/site';
 import { positiveInt } from '@/lib/review';
 import { revalidateAuthor } from '@/lib/revalidate';
@@ -19,7 +19,7 @@ const DELETED_AUTHOR = 'deleted';
 
 const isUniqueViolation = (e: unknown) => {
   const x = e as { code?: string; cause?: { code?: string }; message?: string };
-  return x?.code === '23505' || x?.cause?.code === '23505' || /profiles_display_name_lower_idx/.test(String(x?.message));
+  return x?.code === '23505' || x?.cause?.code === '23505' || /profiles_(display_name_lower|username)_idx/.test(String(x?.message));
 };
 
 /** One change per 30 days, enforced in the UPDATE itself so two quick submits cannot both win. Reverting to the Google name is separate and always allowed. */
@@ -50,6 +50,31 @@ export async function saveDisplayName(_: ProfileState, fd: FormData): Promise<Pr
   return { ok: true };
 }
 
+/** Same rules as saveDisplayName: one change per 30 days, and the unique index settles two people claiming one username. */
+export async function saveUsername(_: ProfileState, fd: FormData): Promise<ProfileState> {
+  const u = await requireUser();
+  if (!(await allow(u.id, 'profile_write', 60, 3600))) return { error: 'Too many changes. Try again later.' };
+  const check = checkUsername(fd.get('username'), { isOwner: u.isOwner, ownerName: SITE.author.name });
+  if (!check.ok) return { error: check.error };
+  const [me] = await db.select({ username: profiles.username, at: profiles.usernameChangedAt }).from(profiles).where(eq(profiles.userId, u.id));
+  if (me?.username === check.name) return { ok: true };
+  try {
+    const rows = await db.update(profiles).set({ username: check.name, usernameChangedAt: new Date() })
+      .where(and(eq(profiles.userId, u.id), or(isNull(profiles.usernameChangedAt), lt(profiles.usernameChangedAt, sql`now() - interval '30 days'`)))).returning({ id: profiles.userId });
+    if (!rows.length) {
+      const nx = nextNameChange(me?.at);
+      return { error: nx.unlocksAt ? `You can change your username once every ${NAME_CHANGE_DAYS} days. Next change: ${fmtUnlock(nx.unlocksAt)}.` : 'Could not save. Try again.' };
+    }
+  } catch (e) {
+    if (isUniqueViolation(e)) return { error: 'That username is taken. Pick another.' };
+    throw e;
+  }
+  await audit('username', check.name, u.id);
+  revalidatePath('/account');
+  await revalidateAuthor(u.id, me?.username);
+  return { ok: true };
+}
+
 export async function clearDisplayName(): Promise<ProfileState> {
   const u = await requireUser();
   if (!(await allow(u.id, 'profile_write', 60, 3600))) return { error: 'Too many changes. Try again later.' };
@@ -76,6 +101,7 @@ export async function deleteAccount(_: ProfileState, fd: FormData): Promise<Prof
   if (String(fd.get('email') ?? '').trim().toLowerCase() !== u.email.toLowerCase()) return { error: 'Type your account email exactly to confirm.' };
   if (!(await allow(u.id, 'account_delete', 3, 3600))) return { error: 'Too many attempts. Try again later.' };
   const live = await db.select({ slug: articles.slug }).from(articles).where(and(eq(articles.authorId, u.id), eq(articles.status, 'published'))).limit(200);
+  const [me] = await db.select({ username: profiles.username }).from(profiles).where(eq(profiles.userId, u.id));
   // Identity first: if Neon Auth refuses, nothing local is touched and the user can retry or email us.
   const gone = await auth.deleteUser().catch((e: unknown) => ({ error: e }));
   if ((gone as { error?: unknown } | null)?.error) return { error: `Could not delete your sign-in account. Try again, or email ${SITE.email}.` };
@@ -98,6 +124,7 @@ export async function deleteAccount(_: ProfileState, fd: FormData): Promise<Prof
     for (const d of drafts) await removeBlob(d.url);
     for (const r of live) revalidatePath(`/articles/${r.slug}`);
     revalidatePath(`/u/${u.id}`);
+    if (me?.username) revalidatePath(`/u/${me.username}`);
     await audit('account_delete', 'self');
   } catch (e) { console.error('account cleanup after delete failed', e); }
   redirect('/');

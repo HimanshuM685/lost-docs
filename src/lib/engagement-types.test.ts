@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flipBookmark, flipReaction, myCommentIds, toThread, withMe, type CommentRow } from './engagement-types';
 
-const row = (o: Partial<CommentRow> & { id: number }): CommentRow => ({ parentId: null, userId: 'u1', createdAt: new Date('2026-01-01'), body: 'hi', name: 'Ann', image: null, email: 'ann@x.com', ...o });
+const row = (o: Partial<CommentRow> & { id: number }): CommentRow => ({ parentId: null, userId: 'u1', createdAt: new Date('2026-01-01'), body: 'hi', name: 'Ann', username: null, image: null, email: 'ann@x.com', ...o });
 
 test('threads replies, never leaks email, badges owner and author', () => {
-  const t = toThread([row({ id: 1, userId: 'o', email: 'Owner@x.com' }), row({ id: 2, parentId: 1, userId: 'a' }), row({ id: 3, name: null })], { authorId: 'a', isOwnerPost: false }, 'owner@x.com');
+  const t = toThread([row({ id: 1, userId: 'o', email: 'Owner@x.com' }), row({ id: 2, parentId: 1, userId: 'a' }), row({ id: 3, name: null, username: 'ann_1' })], { authorId: 'a', isOwnerPost: false }, 'owner@x.com');
   assert.equal(t.length, 2);
   assert.equal(t[0].badge, 'owner');
   assert.equal(t[0].replies[0].badge, 'author');
   assert.equal(t[1].name, 'Reader');
+  assert.deepEqual([t[0].username, t[1].username], [null, 'ann_1']);
   assert.ok(!JSON.stringify(t).includes('@'));
 });
 

@@ -62,7 +62,7 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, busy, fresh, s
       <Avatar name={c.name} image={c.image} />
       <div>
         <div className="c-head">
-          <Link className="c-name" href={`/u/${c.userId}`}><b>{c.name}</b></Link>
+          {c.username ? <Link className="c-name" href={`/u/${c.username}`}><b>{c.name}</b></Link> : <b>{c.name}</b>}
           {c.badge && <span className={`badge ${c.badge}`}>{c.badge === 'owner' ? 'Owner' : 'Author'}</span>}
           <time className="meta" dateTime={c.at}>{timeAgo(new Date(c.at))}</time>
           {deleting && <span className="meta">Deleting…</span>}

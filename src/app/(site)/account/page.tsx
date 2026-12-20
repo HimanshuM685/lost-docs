@@ -12,6 +12,7 @@ import { deleteMyComment } from '../../actions/profile';
 import { SubmitButton } from '@/components/admin-submit';
 import { deleteDraft } from '../../actions/submissions';
 import { DeleteAccountForm } from './delete-account-form';
+import { UsernameForm } from '@/components/username-form';
 import { NameForm } from './name-form';
 
 export const metadata = { title: 'Profile', robots: { index: false } };
@@ -25,6 +26,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const name = profile?.displayName ?? u.name;
   const googleName = profile?.name ?? u.name;
   const nx = nextNameChange(profile?.nameChangedAt);
+  const ux = nextNameChange(profile?.usernameChangedAt);
   const [saved, mine, myComments, [likes], [published]] = await Promise.all([
     db.select({ slug: articles.slug, title: articles.title, status: articles.status }).from(bookmarks)
       .innerJoin(articles, eq(articles.id, bookmarks.articleId)).where(eq(bookmarks.userId, u.id)).orderBy(desc(bookmarks.createdAt)).limit(100),
@@ -48,10 +50,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <div>
           <h1>{name}</h1>
           {profile?.displayName && profile.displayName !== googleName && <p className="meta">AKA {googleName} (your Google name)</p>}
+          {profile?.username && <p className="meta">@{profile.username}</p>}
           <p className="meta">{u.email}</p>
           <div className="profile-actions">
             <Link className="btn primary" href="/write">Write an article</Link>
-            <Link className="btn" href={`/u/${u.id}`}>View my public page</Link>
+            {profile?.username && <Link className="btn" href={`/u/${profile.username}`}>View my public page</Link>}
             {owner.state === 'owner' && <Link className="btn" href={owner.path}>Editor dashboard</Link>}
             <SignOutButton />
           </div>
@@ -66,6 +69,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <dl className="stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 
       <section aria-labelledby="name-h" id="name"><div className="masthead-h"><h2 id="name-h">Display name</h2></div><NameForm current={name} google={googleName} custom={!!profile?.displayName} lockedUntil={nx.unlocksAt ? fmtUnlock(nx.unlocksAt) : null} /></section>
+
+      {/* Without a username the popup is open and holds this same form. */}
+      {profile?.username && <section aria-labelledby="user-h" id="username-settings"><div className="masthead-h"><h2 id="user-h">Username</h2></div><UsernameForm current={profile.username} lockedUntil={ux.unlocksAt ? fmtUnlock(ux.unlocksAt) : null} /></section>}
 
       <section aria-labelledby="sub-h" id="submissions"><div className="masthead-h"><h2 id="sub-h">Your submissions</h2></div>
         {mine.length === 0 && <p className="meta">Nothing yet. Articles you write are reviewed before they appear. <Link href="/write-for-us">Read the writing guide</Link>.</p>}

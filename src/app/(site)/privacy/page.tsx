@@ -6,12 +6,13 @@ export default function Privacy() {
     <>
       <h1 className="page-title">Privacy policy</h1>
       <div className="prose" style={{ maxWidth: 700, marginTop: 16 }}>
-        <p>Last updated: 11 December 2026. This policy covers {host} (Lost Docs).</p>
+        <p>Last updated: 21 December 2026. This policy covers {host} (Lost Docs).</p>
 
         <h2>What we collect</h2>
         <p>
           Lost Docs lets readers create optional accounts and leave comments on articles. We
-          collect only what you provide: an email address and display name when you sign up, and
+          collect only what you provide: an email address and display name when you sign up, a
+          public username you choose, and
           the text of any comments you post. If you email us directly we keep the message to
           reply to it. Search queries are used to return results and are not stored.
         </p>

@@ -8,11 +8,12 @@ import { pageInfo } from '@/lib/paginate';
 import { flat } from '@/lib/params';
 import { ownerBase, requireOwner } from '@/lib/session';
 import { timeAgo } from '@/lib/time';
-import { moderateName, setCommentStatus } from '../actions';
+import { moderateName, resetUsername, setCommentStatus } from '../actions';
 
 const MSG: Record<string, string> = {
   'name-set': 'Name changed. The user cannot change it again for 30 days.',
   'name-reset': 'Switched back to the Google name. The user cannot change it again for 30 days.',
+  'username-reset': 'Username removed. The user is asked to pick a new one on their next visit.',
   'name-taken': 'That name is already taken.',
   'name-invalid': 'That name is not allowed (2 to 40 characters, letters and numbers, no links).',
   invalid: 'Invalid request.',
@@ -44,7 +45,7 @@ export default async function Comments({ searchParams }: { searchParams: Promise
   const pg = pageInfo(total, sp.page, PER);
   const rows = await db.select({
     id: comments.id, userId: comments.userId, chosen: profiles.displayName, googleName: profiles.name, body: comments.body, status: comments.status, parentId: comments.parentId, at: comments.createdAt,
-    who: sql<string>`coalesce(${profiles.displayName}, ${profiles.name})`, email: profiles.email, title: articles.title, slug: articles.slug,
+    who: sql<string>`coalesce(${profiles.displayName}, ${profiles.name})`, username: profiles.username, email: profiles.email, title: articles.title, slug: articles.slug,
     n: reportsN, reasons: reports.reasons,
   }).from(comments).innerJoin(articles, eq(articles.id, comments.articleId)).leftJoin(profiles, eq(profiles.userId, comments.userId))
     .leftJoin(reports, eq(reports.commentId, comments.id)).where(cond).orderBy(desc(reportsN), desc(comments.createdAt)).limit(PER).offset(pg.offset);
@@ -64,13 +65,15 @@ export default async function Comments({ searchParams }: { searchParams: Promise
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
               <td className="wrap">{r.body}{r.parentId ? <><br /><span className="muted">reply</span></> : null}</td>
-              <td>{r.who}{r.chosen && r.chosen !== r.googleName ? <span className="adm-aka"> AKA {r.googleName}</span> : null}<br /><span className="muted">{r.email} · {timeAgo(r.at)}</span>
+              <td>{r.who}{r.chosen && r.chosen !== r.googleName ? <span className="adm-aka"> AKA {r.googleName}</span> : null}<br /><span className="muted">{r.username ? `@${r.username} · ` : ''}{r.email} · {timeAgo(r.at)}</span>
                 <form action={moderateName} className="adm-actions" style={{ marginTop: 6 }}>
                   <input type="hidden" name="userId" value={r.userId} />
                   <input className="adm-field" name="name" placeholder="New name" maxLength={40} aria-label={`New name for ${r.who}`} style={{ width: 130 }} />
                   <SubmitButton>Set name</SubmitButton>
                   {r.chosen && <SubmitButton name="reset" value="1" working="Resetting…" confirm="Switch this user back to their Google name? They cannot change it for 30 days.">Use Google name</SubmitButton>}
-                </form></td>
+                </form>
+                {r.username && <form action={resetUsername} className="adm-actions" style={{ marginTop: 6 }}><input type="hidden" name="userId" value={r.userId} />
+                  <SubmitButton working="Resetting…" confirm={`Remove the username @${r.username}? Their profile link stops working until they pick a new one.`}>Reset username</SubmitButton></form>}</td>
               <td>{r.title}</td>
               <td>{Number(r.n) > 0 ? <><b>{Number(r.n)}</b><br /><span className="muted">{r.reasons}</span></> : <span className="muted">0</span>}</td>
               <td><Badge>{r.status}</Badge></td>

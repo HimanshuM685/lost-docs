@@ -15,7 +15,7 @@ export async function loadPublic(articleId: number): Promise<PublicData> {
     db.select({ authorId: articles.authorId, isOwnerPost: articles.isOwnerPost }).from(articles).where(eq(articles.id, articleId)),
     db.select({
       id: comments.id, parentId: comments.parentId, userId: comments.userId, createdAt: comments.createdAt, body: comments.body,
-      name: sql<string | null>`coalesce(${profiles.displayName}, ${profiles.name})`, image: profiles.image, email: profiles.email,
+      name: sql<string | null>`coalesce(${profiles.displayName}, ${profiles.name})`, username: profiles.username, image: profiles.image, email: profiles.email,
     }).from(comments).leftJoin(profiles, eq(profiles.userId, comments.userId))
       .where(and(eq(comments.articleId, articleId), eq(comments.status, 'visible'))).orderBy(asc(comments.createdAt)).limit(300),
   ]);

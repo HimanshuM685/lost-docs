@@ -50,6 +50,13 @@
       "when": 1797073438540,
       "tag": "0006_legal_corsair",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797796992723,
+      "tag": "0007_username",
+      "breakpoints": true
     }
   ]
 }

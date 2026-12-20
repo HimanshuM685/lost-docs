@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { USERNAME_MAX, USERNAME_MIN, usernameRe } from './username';
 
-const RESERVED = ['owner', 'admin', 'administrator', 'editor', 'moderator', 'mod', 'staff', 'lostdocs', 'lost docs', 'support'];
+const RESERVED = ['owner', 'admin', 'administrator', 'editor', 'moderator', 'mod', 'staff', 'lostdocs', 'lost docs', 'support', 'deleted', 'anonymous', 'everyone'];
 
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
@@ -21,6 +22,17 @@ export function checkDisplayName(raw: unknown, opts: { isOwner: boolean; ownerNa
     if (RESERVED.some((r) => key === squash(r)) || key === squash(opts.ownerName))
       return { ok: false, error: 'That name is reserved. Pick another.' };
   }
+  return { ok: true, name };
+}
+
+/** The handle in /u/<username>. Always stored lowercase. */
+export function checkUsername(raw: unknown, opts: { isOwner: boolean; ownerName: string }): NameCheck {
+  const name = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (name.length < USERNAME_MIN || name.length > USERNAME_MAX) return { ok: false, error: `Use ${USERNAME_MIN} to ${USERNAME_MAX} characters.` };
+  if (!usernameRe.test(name)) return { ok: false, error: 'Use letters, numbers and underscores only.' };
+  if (!/[a-z]/.test(name)) return { ok: false, error: 'Include at least one letter.' };
+  const key = squash(name);
+  if (!opts.isOwner && (RESERVED.some((r) => key === squash(r)) || key === squash(opts.ownerName))) return { ok: false, error: 'That username is reserved. Pick another.' };
   return { ok: true, name };
 }
 

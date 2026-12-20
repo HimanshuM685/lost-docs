@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/lib/auth-server';
 import { oldTopicPage } from '@/lib/paginate';
 import { ownerPathOk } from '@/lib/roles';
+import { lowercaseProfile } from '@/lib/username';
 
 const INTERNAL = '/owner-zone';
 const BLOCKED = ['/admin', '/dev', INTERNAL, '/_o'];
@@ -19,7 +20,7 @@ const finishOAuth = auth.middleware({ loginUrl: '/login', publicRoutes: ['/'] })
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (req.nextUrl.searchParams.has(VERIFIER)) return finishOAuth(req);
-  const moved = oldTopicPage(pathname, req.nextUrl.searchParams.get('page'));
+  const moved = oldTopicPage(pathname, req.nextUrl.searchParams.get('page')) ?? lowercaseProfile(pathname);
   if (moved) return NextResponse.redirect(new URL(moved, req.url), 308);
   const secret = process.env.OWNER_PATH;
   const hit = (p: string) => pathname === p || pathname.startsWith(p + '/');

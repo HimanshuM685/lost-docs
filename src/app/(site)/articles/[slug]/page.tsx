@@ -40,7 +40,7 @@ export default async function ArticlePage({ params }: P) {
         <Link className="tag" href={`/topics/${a.topicSlug}`}>{a.topicSlug}</Link>
         <h1>{a.title}</h1>
         <p className="summary">{a.summary}</p>
-        <div className="byline"><AuthorAvatar name={guest?.name ?? SITE.author.name} image={guest?.image ?? null} /><span><b>{guest ? (guest.linked ? <Link href={`/u/${a.authorId}`}>{guest.name}</Link> : guest.name) : SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
+        <div className="byline"><AuthorAvatar name={guest?.name ?? SITE.author.name} image={guest?.image ?? null} /><span><b>{guest ? (guest.username ? <Link href={`/u/${guest.username}`}>{guest.name}</Link> : guest.name) : SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
       </header>
       {a.heroUrl && <figure className="lead-img"><Image src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} sizes="(max-width: 1240px) 100vw, 1208px" preload fetchPriority="high" /></figure>}
       <div className="layout">
@@ -48,7 +48,7 @@ export default async function ArticlePage({ params }: P) {
           {toc.length > 0 && <details className="toc-mobile"><summary>Contents</summary><ol>{toc}</ol></details>}
           <div dangerouslySetInnerHTML={{ __html: html }} />
           <AdSlot id="end" />
-          {guest ? <div className="author"><AuthorAvatar name={guest.name} image={guest.image} size="md" /><div><b>{guest.linked ? <Link href={`/u/${a.authorId}`}>{guest.name}</Link> : guest.name}</b><br />Guest author. Reviewed and approved before publishing.</div></div> : <div className="author"><div><b>{SITE.author.name}</b><br />{SITE.author.bio} <a href={SITE.author.url}>himanshum.com</a></div></div>}
+          {guest ? <div className="author"><AuthorAvatar name={guest.name} image={guest.image} size="md" /><div><b>{guest.username ? <Link href={`/u/${guest.username}`}>{guest.name}</Link> : guest.name}</b><br />Guest author. Reviewed and approved before publishing.</div></div> : <div className="author"><div><b>{SITE.author.name}</b><br />{SITE.author.bio} <a href={SITE.author.url}>himanshum.com</a></div></div>}
           <EngagementPanel articleId={a.id} />
         </article>
         {toc.length > 0 && <nav className="toc" aria-label="Contents"><b>Contents</b><ol>{toc}</ol></nav>}

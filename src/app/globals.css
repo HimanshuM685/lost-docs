@@ -769,3 +769,9 @@ section[aria-labelledby] > .masthead-h { margin-top: 36px; }
   .tag { padding-block: 14px; } /* inline box: grows the tap area, not the layout */
   .engage .c-actions button, .engage .c-inline button { min-height: 44px; padding-inline: 4px; }
 }
+
+/* First-visit username popup */
+.username-dialog { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; overflow: auto; border: 1px solid var(--field-border); background: var(--surface); color: var(--text); }
+.username-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.username-dialog h2 { margin: 0 0 8px; }
+.username-dialog .name-form { margin: 16px 0 0; }

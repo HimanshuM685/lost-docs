@@ -136,6 +136,15 @@ export async function setCommentStatus(fd: FormData) {
   refreshOwner();
 }
 
+/** Remove an offensive username. Clears the 30-day lock, so the user is asked to pick a new one on their next visit. */
+export async function resetUsername(fd: FormData) {
+  const o = await requireOwner();
+  const uid = String(fd.get('userId') ?? '');
+  const rows = await db.update(profiles).set({ username: null, usernameChangedAt: null }).where(eq(profiles.userId, uid)).returning({ id: profiles.userId });
+  if (rows.length) { await audit('username_reset', uid, o.id); refresh(); }
+  redirect(`${ownerBase()}/comments?msg=${rows.length ? 'username-reset' : 'invalid'}`);
+}
+
 /**
  * Moderate a chosen name: set a replacement, or leave `name` empty to switch the user back to their Google name.
  * Either starts the user's 30-day lock (nameChangedAt = now) so a bad name cannot be restored straight away.

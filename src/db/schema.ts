@@ -9,11 +9,13 @@ export const profiles = pgTable('profiles', {
   userId: text('user_id').primaryKey(),
   name: text('name').notNull(),
   displayName: text('display_name'), // chosen by the user; shown instead of the Google name
+  username: text('username'), // lowercase handle in /u/<username>; null until the user picks one
+  usernameChangedAt: timestamp('username_changed_at', { withTimezone: true }), // 30-day lock, cleared when the owner resets a username
   email: text('email'), // owner-only: lets the owner contact authors manually; never shown publicly
   image: text('image'),
   nameChangedAt: timestamp('name_changed_at', { withTimezone: true }), // last time the user (or the owner) changed the chosen name; 30-day lock
   updatedAt: now(),
-}, (t) => [uniqueIndex('profiles_display_name_lower_idx').on(sql`lower(${t.displayName})`)]);
+}, (t) => [uniqueIndex('profiles_display_name_lower_idx').on(sql`lower(${t.displayName})`), uniqueIndex('profiles_username_idx').on(t.username)]);
 
 export const topics = pgTable('topics', {
   slug: text('slug').primaryKey(),

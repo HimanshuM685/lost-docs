@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { ArticleRow } from '@/components/ArticleRow';
@@ -7,9 +8,10 @@ import { db, profiles } from '@/db/client';
 import { byAuthor } from '@/lib/articles';
 
 export const revalidate = 300;
+export const generateStaticParams = () => []; // nothing at build time, cached on first visit
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-const load = async (id: string) => (ID.test(id) ? (await db.select().from(profiles).where(eq(profiles.userId, id)))[0] : undefined);
+const load = cache(async (id: string) => (ID.test(id) ? (await db.select().from(profiles).where(eq(profiles.userId, id)))[0] : undefined));
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await load((await params).id);

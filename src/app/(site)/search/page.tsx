@@ -9,9 +9,9 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <h1 className="page-title">Search</h1>
-      <form action="/search" style={{ margin: '16px 0', display: 'flex', gap: 8 }}>
-        <input name="q" defaultValue={q} placeholder="Search articles" style={{ font: '16px var(--mono)', padding: 8, flex: 1, maxWidth: 480 }} />
-        <button style={{ font: '700 14px var(--mono)', background: 'var(--teal)', color: 'var(--cream)', border: 0, padding: '8px 16px' }}>Search</button>
+      <form action="/search" role="search" className="search-form">
+        <input name="q" defaultValue={q} type="search" aria-label="Search articles" placeholder="Search articles" />
+        <button className="btn primary">Search</button>
       </form>
       {q && !results.length && <p>No results for “{q}”.</p>}
       {results.map((a) => <ArticleRow key={a.id} a={a} />)}

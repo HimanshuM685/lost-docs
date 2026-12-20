@@ -7,7 +7,7 @@ import './globals.css';
 // Open substitutes for TechCrunch's licensed Yellix (display) and NB International (text). See README "Fonts".
 const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['700', '800'], variable: '--font-display' });
 const sans = Hanken_Grotesk({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-sans' });
-const code = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-code' });
+const code = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-code', preload: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),

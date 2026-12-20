@@ -1,3 +1,5 @@
+import { PageSkeleton } from '@/components/skeleton';
+
 export default function Loading() {
-  return <p className="meta" role="status">Loading your profile…</p>;
+  return <PageSkeleton label="Loading your profile" />;
 }

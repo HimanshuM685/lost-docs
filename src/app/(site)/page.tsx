@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/motion';
 import { Popular, PromiseStrip, River, Story, TopicSection, WriteBand } from '@/components/stories';
 import { getPopular, getPublished } from '@/lib/articles';
 import { buildHome } from '@/lib/home';
@@ -23,8 +24,8 @@ export default async function Home() {
         </div>
       )}
       <PromiseStrip />
-      {h.topics.length > 0 && <div className="topic-grid">{h.topics.map((t) => <TopicSection key={t.slug} t={t} />)}</div>}
-      <WriteBand />
+      {h.topics.length > 0 && <div className="topic-grid">{h.topics.map((t) => <Reveal key={t.slug}><TopicSection t={t} /></Reveal>)}</div>}
+      <Reveal><WriteBand /></Reveal>
     </>
   );
 }

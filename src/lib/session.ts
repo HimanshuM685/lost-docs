@@ -30,7 +30,9 @@ export async function getUser(): Promise<SessionUser | null> {
 /** Keeps display name in our own table so public pages never depend on Neon Auth's schema. */
 async function syncProfile(u: SessionUser) {
   await db.insert(profiles).values({ userId: u.id, name: u.name, email: u.email, image: u.image })
-    .onConflictDoUpdate({ target: profiles.userId, set: { name: u.name, email: u.email, image: u.image, updatedAt: sql`now()` } });
+    .onConflictDoUpdate({ target: profiles.userId, set: { name: u.name, email: u.email, image: u.image, updatedAt: sql`now()` },
+      // Runs on every signed-in action, so skip the write when nothing changed.
+      setWhere: sql`(${profiles.name}, ${profiles.email}, ${profiles.image}) is distinct from (excluded.name, excluded.email, excluded.image)` });
 }
 
 /** For pages: redirects to /login when signed out. */

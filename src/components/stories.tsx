@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Card } from '@/lib/articles';
 import { coverTone } from '@/lib/cover';
@@ -11,13 +12,15 @@ export function Tag({ slug }: { slug: string }) {
 }
 
 /** Small media slot for list rows: the real image, or a colour block carrying the topic name. */
-export function Thumb({ a, priority = false }: { a: Card; priority?: boolean }) {
+export function Thumb({ a, sizes, priority = false }: { a: Card; sizes: string; priority?: boolean }) {
   if (a.heroUrl)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="thumb" src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900}
-      decoding="async" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} />;
+    return <Image className="thumb" src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} sizes={sizes}
+      preload={priority} fetchPriority={priority ? 'high' : 'auto'} />;
   return <div className={`thumb cover tone-${coverTone(a.topicSlug)}`} aria-hidden="true"><span>{topicName(a.topicSlug)}</span></div>;
 }
+
+/** Rendered widths, so phones and small slots never download the 1600px original. Keep in step with globals.css. */
+const SIZES = { lead: '(max-width: 900px) 100vw, 800px', secondary: '(max-width: 900px) 100vw, 400px', topic: '(max-width: 900px) 96px, 220px' };
 
 const byline = (a: Card) => `${a.isOwnerPost ? '' : 'Guest author, '}${timeAgo(a.publishedAt)}`;
 
@@ -38,7 +41,7 @@ export function Story({ a, size, heading }: { a: Card; size: 'lead' | 'secondary
   if (!a.heroUrl) return <article className={`story story-${size} cover tone-${coverTone(a.topicSlug)}`}>{body}</article>;
   return (
     <article className={`story story-${size}`}>
-      <Link href={`/articles/${a.slug}`} className="story-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} priority={size === 'lead'} /></Link>
+      <Link href={`/articles/${a.slug}`} className="story-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} sizes={SIZES[size]} priority={size === 'lead'} /></Link>
       <div className="story-body">{body}</div>
     </article>
   );

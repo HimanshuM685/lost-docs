@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { authClient } from '@/lib/auth-client';
 import { Spinner } from './spinner';
+
+/** The auth SDK is about 70 KB gzipped, so it loads on click instead of on every page. */
+const client = () => import('@/lib/auth-client').then((m) => m.authClient);
 
 /** Busy and error state for a sign-in or sign-out call. Resets when the page is restored from the back/forward cache. */
 function useAuthAction(fn: () => Promise<unknown>) {
@@ -24,11 +26,11 @@ function useAuthAction(fn: () => Promise<unknown>) {
 type Btn = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'disabled'>;
 
 export function SignOutButton(p: Btn) {
-  const { busy, err, go } = useAuthAction(() => authClient.signOut().then(() => { window.location.href = '/'; }));
+  const { busy, err, go } = useAuthAction(async () => { const r = await (await client()).signOut(); if (!r?.error) window.location.href = '/'; return r; });
   return <><button type="button" {...p} disabled={busy} aria-busy={busy} onClick={go}>{busy && <Spinner />}{busy ? 'Signing out…' : 'Sign out'}</button>{err && <span className="err" role="alert">{err}</span>}</>;
 }
 
 export function GoogleButton() {
-  const { busy, err, go } = useAuthAction(() => authClient.signIn.social({ provider: 'google', callbackURL: '/account' }));
+  const { busy, err, go } = useAuthAction(async () => (await client()).signIn.social({ provider: 'google', callbackURL: '/account' }));
   return <><button type="button" disabled={busy} aria-busy={busy} onClick={go}>{busy && <Spinner />}{busy ? 'Redirecting to Google…' : 'Continue with Google'}</button>{err && <span className="err" role="alert">{err}</span>}</>;
 }

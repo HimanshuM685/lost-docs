@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArticleRow } from '@/components/ArticleRow';
@@ -5,11 +6,13 @@ import { AuthorAvatar } from '@/components/author-avatar';
 import { AdSlot } from '@/components/ads';
 import { CopyButtons } from '@/components/copy-buttons';
 import { EngagementPanel } from '@/components/engagement';
-import { authorOf, fmtDate, getBySlug, minutes, related } from '@/lib/articles';
+import { authorOf, fmtDate, getBySlug, getPublished, minutes, related } from '@/lib/articles';
 import { renderMarkdown } from '@/lib/markdown';
 import { SITE } from '@/lib/site';
 
 export const revalidate = 3600;
+/** Without this export Next renders the route on every request and ignores `revalidate`. Older articles are cached on first visit. */
+export const generateStaticParams = async () => (await getPublished(50)).map((a) => ({ slug: a.slug }));
 type P = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: P) {
@@ -39,7 +42,7 @@ export default async function ArticlePage({ params }: P) {
         <p className="summary">{a.summary}</p>
         <div className="byline"><AuthorAvatar name={guest?.name ?? SITE.author.name} image={guest?.image ?? null} /><span><b>{guest ? (guest.linked ? <Link href={`/u/${a.authorId}`}>{guest.name}</Link> : guest.name) : SITE.author.name}</b>{guest ? ' (guest author)' : ''}<br />{fmtDate(a.publishedAt)}, {minutes(a.bodyMd)} min read</span></div>
       </header>
-      {a.heroUrl && <figure className="lead-img">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} decoding="async" fetchPriority="high" /></figure>}
+      {a.heroUrl && <figure className="lead-img"><Image src={a.heroUrl} alt={a.heroAlt} width={a.heroW ?? 1600} height={a.heroH ?? 900} sizes="(max-width: 1240px) 100vw, 1208px" preload fetchPriority="high" /></figure>}
       <div className="layout">
         <article className="prose">
           {toc.length > 0 && <details className="toc-mobile"><summary>Contents</summary><ol>{toc}</ol></details>}

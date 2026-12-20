@@ -3,6 +3,7 @@ import { getBySlug } from '@/lib/articles';
 import { SITE } from '@/lib/site';
 
 export const revalidate = 86400;
+export const generateStaticParams = () => []; // nothing at build time, cached on first visit
 
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

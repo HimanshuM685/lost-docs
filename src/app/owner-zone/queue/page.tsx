@@ -81,7 +81,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<SP
           <div className="adm-qlist-top">
             <SearchBox q={q} keep={{ topic, sort: newest ? 'new' : undefined }} placeholder="Search title or summary" />
             <div className="adm-toolbar" style={{ margin: 0 }}>
-              <form style={{ display: 'flex', gap: 6 }}>
+              <form style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {q && <input type="hidden" name="q" value={q} />}
                 <select name="topic" defaultValue={topic ?? ''} aria-label="Topic"><option value="">All topics</option>{TOPICS.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}</select>
                 <select name="sort" defaultValue={newest ? 'new' : ''} aria-label="Sort"><option value="">Oldest first</option><option value="new">Newest first</option></select>

@@ -16,7 +16,10 @@ import { slugRe } from '@/lib/slug';
 import { articleInput } from '@/lib/validate';
 
 export type FormState = { error?: string } | undefined;
+/** Public content changed: drop every cached page. */
 const refresh = () => revalidatePath('/', 'layout');
+/** Only the dashboard changed. Public pages stay cached; comments load from their own short-lived API. */
+const refreshOwner = () => revalidatePath('/owner-zone', 'layout');
 
 /** Back to the queue, keeping the owner's filters (`back` is sanitised by backQuery) plus any extra params. */
 function toQueue(back: unknown, extra: Record<string, string> = {}, hash = ''): never {
@@ -42,7 +45,7 @@ async function decide(o: { id: string }, fd: FormData, d: 'approve' | 'rewrite' 
     return toQueue(back, now?.status === 'pending' ? { id: String(id), done: 'changed' } : { done: 'stale' });
   }
   await audit(d === 'rewrite' ? 'rewrite_requested' : d, a.slug, o.id);
-  refresh();
+  if (d === 'approve') refresh(); else refreshOwner();
   toQueue(back, { done: d });
 }
 export async function approve(fd: FormData) { const o = await requireOwner(); return decide(o, fd, 'approve'); }
@@ -58,7 +61,7 @@ export async function setTopic(fd: FormData) {
   const [a] = await db.update(articles).set({ topicSlug: topic })
     .where(and(eq(articles.id, id), inArray(articles.status, statusesFor('set_topic')))).returning({ slug: articles.slug });
   if (a) await audit('topic_set', `${a.slug}:${topic}`, o.id);
-  refresh();
+  refreshOwner(); // only unpublished articles reach here (see statusesFor)
 }
 
 /** On-demand AI check of one pending article. Advisory: it never changes the article's status or topic. */
@@ -72,7 +75,7 @@ export async function runAiCheck(fd: FormData) {
   if (!(await allow(o.id, 'ai', 60, 86400))) return toQueue(back, { id: String(id), ai: 'limit' }, '#ai-check');
   const r = await classifyAndStore(id);
   await audit('ai_check', `${a.slug}:${r.ok ? 'ok' : r.why}`, o.id);
-  refresh();
+  refreshOwner();
   toQueue(back, r.ok ? { id: String(id), done: 'ai' } : { id: String(id), ai: r.why }, '#ai-check');
 }
 
@@ -130,7 +133,7 @@ export async function setCommentStatus(fd: FormData) {
     await db.delete(commentReports).where(eq(commentReports.commentId, id));
   }
   await audit(`comment_${op}`, String(id), o.id);
-  refresh();
+  refreshOwner();
 }
 
 /**

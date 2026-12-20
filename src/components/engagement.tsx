@@ -1,4 +1,6 @@
 'use client';
+import { AnimatePresence, type HTMLMotionProps } from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { addComment, deleteOwnComment, react, reportComment, toggleBookmark } from '@/app/actions/engagement';
@@ -35,9 +37,9 @@ function EngageSkeleton() {
 }
 
 /** Spinner and working label while its own action runs; clicks are ignored while any action runs. aria-disabled (not disabled) keeps keyboard focus on the button. */
-function Btn({ k, busy, working, children, onClick, ...p }: { k: string; busy: string | null; working?: string } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'>) {
+function Btn({ k, busy, working, children, onClick, ...p }: { k: string; busy: string | null; working?: string; children: React.ReactNode } & Omit<HTMLMotionProps<'button'>, 'disabled' | 'children'>) {
   const mine = busy === k;
-  return <button {...p} aria-disabled={!!busy || undefined} aria-busy={mine} onClick={(ev) => { if (busy) ev.preventDefault(); else onClick?.(ev); }}>{mine && <Spinner />}{mine && working ? working : children}</button>;
+  return <m.button whileTap={{ scale: 0.95 }} {...p} aria-disabled={!!busy || undefined} aria-busy={mine} onClick={(ev) => { if (busy) ev.preventDefault(); else onClick?.(ev); }}>{mine && <Spinner />}{mine && working ? working : children}</m.button>;
 }
 
 /** Errors from these actions show next to the control the reader used, not at the top of the panel. */
@@ -55,7 +57,8 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, busy, fresh, s
   const deleting = busy === `delete:${c.id}`;
   useEffect(() => { if (fresh) li.current?.scrollIntoView({ block: 'nearest' }); }, [fresh]);
   return (
-    <li ref={li} className={`comment${fresh ? ' fresh' : ''}${deleting ? ' c-fading' : ''}`} onAnimationEnd={fresh ? seen : undefined}>
+    <m.li ref={li} className={`comment${fresh ? ' fresh' : ''}`} onAnimationEnd={fresh ? seen : undefined}
+      initial={{ opacity: 0.6 }} animate={{ opacity: deleting ? 0.5 : 1 }} exit={{ opacity: 0 }}>
       <Avatar name={c.name} image={c.image} />
       <div>
         <div className="c-head">
@@ -103,7 +106,7 @@ function Item({ c, signedIn, root, mode, setMode, run, articleId, busy, fresh, s
         )}
         {err && <p className="err" role="alert">{err}</p>}
       </div>
-    </li>
+    </m.li>
   );
 }
 
@@ -217,18 +220,18 @@ export function EngagementPanel({ articleId }: { articleId: number }) {
       )}
       {e.comments.length === 0 && !posting && <p className="meta">{e.signedIn ? 'No comments yet. Start the conversation.' : 'No comments yet.'}</p>}
       <ul className="comments">
-        {e.comments.map((c) => (
-          <li key={c.id} className="thread">
+        <AnimatePresence initial={false}>{e.comments.map((c) => (
+          <m.li key={c.id} className="thread" exit={{ opacity: 0 }}>
             <ul className="comments one">
               <Item c={c} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} busy={busy} fresh={fresh === c.id} seen={() => setFresh(null)} err={errFor(c.id)} />
             </ul>
             {c.replies.length > 0 && (
               <ul className="comments replies">
-                {c.replies.map((r) => <Item key={r.id} c={r} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} busy={busy} fresh={fresh === r.id} seen={() => setFresh(null)} err={errFor(r.id)} />)}
+                <AnimatePresence initial={false}>{c.replies.map((r) => <Item key={r.id} c={r} root={c} signedIn={e.signedIn} mode={mode} setMode={setMode} run={run} articleId={articleId} busy={busy} fresh={fresh === r.id} seen={() => setFresh(null)} err={errFor(r.id)} />)}</AnimatePresence>
               </ul>
             )}
-          </li>
-        ))}
+          </m.li>
+        ))}</AnimatePresence>
         {posting && <li className="thread"><ul className="comments one">{pendingRow}</ul></li>}
       </ul>
     </section>

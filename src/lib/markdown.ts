@@ -64,7 +64,7 @@ export async function renderMarkdown(md: string, { trusted = false, ads = true }
   };
   const p = unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: trusted });
   if (!trusted) p.use(rehypeSanitize, schema).use(rehypeUgcLinks).use(rehypeImages);
-  p.use(rehypeSlug).use(collect).use(rehypeShiki, { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false });
+  p.use(rehypeSlug).use(collect).use(rehypeShiki, { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false, lazy: true, fallbackLanguage: 'text' });
   if (ads) p.use(rehypeAd);
   return { html: String(await p.use(rehypeStringify, { allowDangerousHtml: trusted }).process(md)), headings };
 }

@@ -31,3 +31,9 @@ test('reader images: https only, lazy, no referrer; trusted owner images untouch
   const t = await renderMarkdown('![ok](http://example.com/a.png)', { trusted: true });
   assert.ok(t.html.includes('http://example.com/a.png'));
 });
+
+test('code: known languages are highlighted, unknown ones fall back to plain text', async () => {
+  const { html } = await renderMarkdown('```ts\nconst a = 1;\n```\n\n```not-a-language\nhello <b>\n```\n\n```\nplain\n```');
+  assert.ok(/shiki[^>]*>.*--shiki-light/s.test(html));
+  assert.ok(html.includes('hello') && html.includes('plain') && !html.includes('<b>'));
+});

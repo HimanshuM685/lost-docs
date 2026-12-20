@@ -18,7 +18,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Vercel Functions cap request bodies at 4.5 MB; image (<=3.5 MB) + article text must fit.
   experimental: { serverActions: { bodySizeLimit: '4mb' } },
-  images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
+  // Few sizes and a long TTL keep Vercel's image quota low. Hero URLs carry a random suffix, so a cached copy never goes stale.
+  images: { deviceSizes: [640, 828, 1200, 1600], imageSizes: [128, 256, 384], minimumCacheTTL: 31536000, remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
   async headers() {
     const base = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

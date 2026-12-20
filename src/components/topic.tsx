@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Card } from '@/lib/articles';
+import { topicHref } from '@/lib/paginate';
 import { timeAgo } from '@/lib/time';
 import { TOPICS, type Topic } from '@/lib/topics';
 import { Thumb } from './stories';
@@ -25,7 +26,7 @@ export function TopicHeader({ topic, total }: { topic: Topic; total: number }) {
 export function TopicRow({ a }: { a: Card }) {
   return (
     <article className="topic-row">
-      <Link href={`/articles/${a.slug}`} className="row-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} /></Link>
+      <Link href={`/articles/${a.slug}`} className="row-media" tabIndex={-1} aria-hidden="true"><Thumb a={a} sizes="(max-width: 900px) 110px, 150px" /></Link>
       <div>
         <h3><Link href={`/articles/${a.slug}`}>{a.title}</Link></h3>
         <p>{a.summary}</p>
@@ -50,12 +51,11 @@ export function TopicEmpty({ topic }: { topic: Topic }) {
 
 export function Pager({ slug, page, pages }: { slug: string; page: number; pages: number }) {
   if (pages <= 1) return null;
-  const href = (n: number) => (n <= 1 ? `/topics/${slug}` : `/topics/${slug}?page=${n}`);
   return (
     <nav className="pager" aria-label="Pages">
-      {page > 1 ? <Link href={href(page - 1)} rel="prev">Newer articles</Link> : <span />}
+      {page > 1 ? <Link href={topicHref(slug, page - 1)} rel="prev">Newer articles</Link> : <span />}
       <span className="meta">Page {page} of {pages}</span>
-      {page < pages ? <Link href={href(page + 1)} rel="next">Older articles</Link> : <span />}
+      {page < pages ? <Link href={topicHref(slug, page + 1)} rel="next">Older articles</Link> : <span />}
     </nav>
   );
 }

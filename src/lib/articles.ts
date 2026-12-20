@@ -2,6 +2,7 @@ import { and, desc, eq, getTableColumns, ne, sql } from 'drizzle-orm';
 import { cache } from 'react';
 import readingTime from 'reading-time';
 import { articles, comments, db, profiles, reactions } from '@/db/client';
+import { slugRe } from './slug';
 import { TOPICS } from './topics';
 
 export type Article = typeof articles.$inferSelect;
@@ -23,7 +24,7 @@ export const byTopic = (slug: string, limit: number, offset: number) =>
   db.select(cols).from(articles).where(and(live, eq(articles.topicSlug, slug))).orderBy(desc(articles.publishedAt)).limit(limit).offset(offset);
 const { search: _search, ...articleCols } = getTableColumns(articles); // the tsvector is big and never read here
 /** cache() lets generateMetadata and the page share one query per request. */
-export const getBySlug = cache(async (slug: string) => (await db.select(articleCols).from(articles).where(and(live, eq(articles.slug, slug))).limit(1))[0]);
+export const getBySlug = cache(async (slug: string) => (!slugRe.test(slug) ? undefined : (await db.select(articleCols).from(articles).where(and(live, eq(articles.slug, slug))).limit(1))[0]));
 
 export async function related(a: { id: number; topicSlug: string }) {
   const same = await db.select(cols).from(articles).where(and(live, ne(articles.id, a.id), eq(articles.topicSlug, a.topicSlug)))

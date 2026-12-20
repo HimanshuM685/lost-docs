@@ -1,4 +1,6 @@
 'use client';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -61,13 +63,16 @@ export function MobileNav() {
         <span className="ham-icon" aria-hidden="true" data-open={open ? '' : undefined} />
       </button>
 
-      {open && (
-        <div
+      <AnimatePresence>{open && (
+        <m.div
           id="mobile-overlay"
           className="mobile-overlay"
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
         >
           <div className="mobile-overlay-head">
             <span className="brand">{SITE.name}</span>
@@ -84,10 +89,10 @@ export function MobileNav() {
           </div>
 
           <nav aria-label="Topics" className="overlay-nav">
-            {TOPICS.map((t) => (
-              <Link key={t.slug} href={`/topics/${t.slug}`} onClick={close}>
-                {t.name}
-              </Link>
+            {TOPICS.map((t, i) => (
+              <m.div key={t.slug} initial={{ x: -12 }} animate={{ x: 0 }} transition={{ duration: 0.2, delay: i * 0.02, ease: 'easeOut' }}>
+                <Link href={`/topics/${t.slug}`} onClick={close}>{t.name}</Link>
+              </m.div>
             ))}
           </nav>
 
@@ -104,8 +109,8 @@ export function MobileNav() {
             <UserMenu />
             <ThemeToggle />
           </div>
-        </div>
-      )}
+        </m.div>
+      )}</AnimatePresence>
     </>
   );
 }

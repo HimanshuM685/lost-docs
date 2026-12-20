@@ -11,9 +11,9 @@ import { commentInput } from '@/lib/validate';
 
 async function guard(articleId: number, key: string, max: number, windowSec: number) {
   const id = Number(articleId);
-  const u = await userOrNull();
+  const [u, live] = await Promise.all([userOrNull(), Number.isInteger(id) && isPublished(id)]);
   if (!u) return { err: 'Sign in with Google first.' as const };
-  if (!Number.isInteger(id) || !(await isPublished(id))) return { err: 'Article not found.' as const };
+  if (!live) return { err: 'Article not found.' as const };
   if (!(await allow(u.id, key, max, windowSec))) return { err: 'Slow down a little.' as const };
   return { u, id };
 }

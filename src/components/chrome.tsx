@@ -32,13 +32,13 @@ export function Footer() {
           <p>{SITE.tagline}</p>
         </div>
         <nav aria-label="Topics"><h2>Topics</h2>
-          <ul>{TOPICS.map((t) => <li key={t.slug}><Link href={`/topics/${t.slug}`}>{t.name}</Link></li>)}</ul>
+          <ul>{TOPICS.map((t) => <li key={t.slug}><Link prefetch={false} href={`/topics/${t.slug}`}>{t.name}</Link></li>)}</ul>
         </nav>
         <nav aria-label="Site"><h2>Site</h2>
           <ul>
-            <li><Link href="/about">About</Link></li><li><Link href="/contact">Contact</Link></li>
-            <li><Link href="/privacy">Privacy</Link></li><li><Link href="/cookies">Cookies</Link></li>
-            <li><Link href="/write-for-us">Write for us</Link></li>
+            <li><Link prefetch={false} href="/about">About</Link></li><li><Link prefetch={false} href="/contact">Contact</Link></li>
+            <li><Link prefetch={false} href="/privacy">Privacy</Link></li><li><Link prefetch={false} href="/cookies">Cookies</Link></li>
+            <li><Link prefetch={false} href="/write-for-us">Write for us</Link></li>
             <li><a href="/rss.xml">RSS</a></li>
           </ul>
         </nav>
@@ -61,8 +61,8 @@ export function CompactFooter() {
       <div className="page">
         <span>© {new Date().getFullYear()} {SITE.name}</span>
         <nav aria-label="Site">
-          <Link href="/about">About</Link><Link href="/contact">Contact</Link>
-          <Link href="/privacy">Privacy</Link><Link href="/cookies">Cookies</Link>
+          <Link prefetch={false} href="/about">About</Link><Link prefetch={false} href="/contact">Contact</Link>
+          <Link prefetch={false} href="/privacy">Privacy</Link><Link prefetch={false} href="/cookies">Cookies</Link>
           <a href="/rss.xml">RSS</a>
         </nav>
       </div>

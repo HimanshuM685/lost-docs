@@ -141,11 +141,15 @@ export async function setCommentStatus(fd: FormData) {
 export async function purgeExpiredAccounts() {
   const o = await requireOwner();
   const due = await db.select({ id: profiles.userId }).from(profiles).where(expired).limit(50);
-  let identityLeft = 0;
-  for (const p of due) if (!(await purgeAccount(p.id)).identityRemoved) identityLeft++;
-  await audit('accounts_purged', `${due.length}${identityLeft ? `, ${identityLeft} sign-in identities left` : ''}`, o.id);
+  let purged = 0, identityLeft = 0;
+  for (const p of due) {
+    const r = await purgeAccount(p.id);
+    if (r.purged) purged++;
+    if (!r.identityRemoved) identityLeft++;
+  }
+  await audit('accounts_purged', `${purged}${identityLeft ? `, ${identityLeft} sign-in identities left` : ''}`, o.id);
   refresh();
-  redirect(`${ownerBase()}?purged=${due.length}&left=${identityLeft}`);
+  redirect(`${ownerBase()}?purged=${purged}&left=${identityLeft}`);
 }
 
 /** Remove an offensive username. Clears the 30-day lock, so the user is asked to pick a new one on their next visit. */

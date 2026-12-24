@@ -7,6 +7,7 @@ import { AdSlot } from '@/components/ads';
 import { CopyButtons } from '@/components/copy-buttons';
 import { EngagementPanel } from '@/components/engagement';
 import { authorOf, fmtDate, getBySlug, getPublished, minutes, related } from '@/lib/articles';
+import { jsonLd } from '@/lib/json-ld';
 import { renderMarkdown } from '@/lib/markdown';
 import { SITE } from '@/lib/site';
 
@@ -35,7 +36,7 @@ export default async function ArticlePage({ params }: P) {
   return (
     <>
       <div className="progress" aria-hidden="true" />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <header className="article-head">
         <Link className="tag" href={`/topics/${a.topicSlug}`}>{a.topicSlug}</Link>
         <h1>{a.title}</h1>
